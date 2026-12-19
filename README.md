@@ -9,6 +9,8 @@ Everything runs on your machine: a React page, a Node server on `127.0.0.1:3001`
 
 ## Screenshots
 
+The panels and cards are translucent glass over a blue-to-violet backdrop. These are in the dark theme; the sun and moon button switches to a light one.
+
 **Home.** Pick a mode, choose the Claude model and effort, and check how much of your plan's usage is left.
 
 ![Home screen with the two practice modes, the Claude model picker, and plan usage limits](docs/screenshots/home.png)
