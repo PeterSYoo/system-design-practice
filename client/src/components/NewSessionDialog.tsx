@@ -42,12 +42,12 @@ export default function NewSessionDialog({ open, onOpenChange }: { open: boolean
               onChange={(e) => setTopic(e.target.value)}
               maxLength={200}
               placeholder="e.g. payments, chat, rate limiting"
-              className="h-9 rounded-md border bg-transparent px-3 outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+              className="h-9 rounded-full border bg-transparent px-3.5 outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
             />
           </label>
           <fieldset className="grid gap-1.5 text-sm">
             <legend className="mb-1.5 font-medium">Difficulty</legend>
-            <div className="inline-flex w-fit rounded-md border p-0.5">
+            <div className="inline-flex w-fit rounded-full bg-muted p-0.5">
               {LEVELS.map((l) => (
                 <button
                   type="button"
@@ -55,8 +55,8 @@ export default function NewSessionDialog({ open, onOpenChange }: { open: boolean
                   onClick={() => setDifficulty(l)}
                   aria-pressed={difficulty === l}
                   className={cn(
-                    "rounded px-3 py-1 capitalize",
-                    difficulty === l ? "bg-secondary font-medium" : "text-muted-foreground hover:text-foreground",
+                    "rounded-full px-3.5 py-1 capitalize",
+                    difficulty === l ? "bg-background font-medium shadow-sm" : "text-muted-foreground hover:text-foreground",
                   )}
                 >
                   {l}

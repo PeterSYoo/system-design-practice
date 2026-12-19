@@ -1,6 +1,9 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+/* Liquid glass, copied from design-library (tokens/tokens.css, components/liquid-glass). */
+@import "./styles/dl-tokens.css";
+@import "./styles/liquid-glass.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -55,15 +58,15 @@
     --popover-foreground: oklch(0.145 0 0);
     --primary: oklch(0.52 0.19 258);
     --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
+    --secondary: oklch(0.145 0 0 / 6%);
     --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
+    --muted: oklch(0.145 0 0 / 6%);
+    --muted-foreground: oklch(0.48 0 0);
+    --accent: oklch(0.145 0 0 / 7%);
     --accent-foreground: oklch(0.205 0 0);
     --destructive: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
+    --border: oklch(0.145 0 0 / 10%);
+    --input: oklch(0.145 0 0 / 14%);
     --ring: oklch(0.708 0 0);
     --chart-1: oklch(0.87 0 0);
     --chart-2: oklch(0.556 0 0);
@@ -74,9 +77,9 @@
     --sidebar-foreground: oklch(0.145 0 0);
     --sidebar-primary: oklch(0.205 0 0);
     --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
+    --sidebar-accent: oklch(0.145 0 0 / 7%);
     --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
+    --sidebar-border: oklch(0.145 0 0 / 10%);
     --sidebar-ring: oklch(0.708 0 0);
 }
 
@@ -89,11 +92,11 @@
     --popover-foreground: oklch(0.985 0 0);
     --primary: oklch(0.62 0.17 258);
     --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.269 0 0);
+    --secondary: oklch(1 0 0 / 9%);
     --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
+    --muted: oklch(1 0 0 / 9%);
+    --muted-foreground: oklch(0.74 0 0);
+    --accent: oklch(1 0 0 / 10%);
     --accent-foreground: oklch(0.985 0 0);
     --destructive: oklch(0.704 0.191 22.216);
     --border: oklch(1 0 0 / 10%);
@@ -108,7 +111,7 @@
     --sidebar-foreground: oklch(0.985 0 0);
     --sidebar-primary: oklch(0.488 0.243 264.376);
     --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
+    --sidebar-accent: oklch(1 0 0 / 10%);
     --sidebar-accent-foreground: oklch(0.985 0 0);
     --sidebar-border: oklch(1 0 0 / 10%);
     --sidebar-ring: oklch(0.556 0 0);
@@ -119,8 +122,12 @@
     @apply border-border outline-ring/50;
     }
   body {
-    @apply bg-background text-foreground;
+    @apply text-foreground;
     }
+  /* Tailwind v4 resets buttons to the default arrow; show the pointer on anything clickable */
+  :is(button, [role="button"], [role="combobox"], [role="tab"], [role="menuitem"], [role="option"], summary, select):not(:disabled, [aria-disabled="true"], [data-disabled]) {
+    cursor: pointer;
+  }
 }
 html,
 body,
@@ -140,6 +147,35 @@ body,
 ::view-transition-new(root) {
   animation-duration: 200ms;
   animation-timing-function: ease;
+}
+
+/* The colored backdrop the glass panels float over: a diagonal sweep from pale blue at the bottom
+   left to violet at the top right (mixed in oklch, so the hues pass through periwinkle rather than
+   gray), with one large, off-center glow of cyan-blue low on the left. The glow fades on an eased
+   curve, so it has no visible edge. */
+body {
+  --_glow: oklch(0.84 0.09 222);
+  --_from: oklch(0.93 0.035 245);
+  --_mid: oklch(0.9 0.055 272);
+  --_to: oklch(0.86 0.09 300);
+  background:
+    radial-gradient(
+      90% 80% at 14% 74%,
+      var(--_glow),
+      color-mix(in oklch, var(--_glow) 76%, transparent) 20%,
+      color-mix(in oklch, var(--_glow) 46%, transparent) 40%,
+      color-mix(in oklch, var(--_glow) 20%, transparent) 60%,
+      color-mix(in oklch, var(--_glow) 6%, transparent) 80%,
+      transparent
+    ),
+    linear-gradient(in oklch 22deg, var(--_from), var(--_mid) 55%, var(--_to));
+  background-attachment: fixed;
+}
+.dark body {
+  --_glow: oklch(0.4 0.11 222);
+  --_from: oklch(0.19 0.035 252);
+  --_mid: oklch(0.25 0.08 275);
+  --_to: oklch(0.33 0.13 300);
 }
 
 body {
@@ -227,4 +263,140 @@ body {
   50% {
     opacity: 0;
   }
+}
+
+/* ---------- Excalidraw's controls as liquid glass ----------
+   Excalidraw's markup can't take the dl-glass classes, so these rules copy .dl-glass's look (fill,
+   blur, edge light, shadow) from styles/liquid-glass.css onto its floating controls. They are
+   unlayered and scoped to .excalidraw.excalidraw-container so they beat Excalidraw's own CSS. */
+.excalidraw.excalidraw-container {
+  --sdp-glass-filter: blur(var(--dl-blur-md)) saturate(180%) var(--dl-glass-luminosity);
+  --sdp-glass-edge:
+    inset 0 1px 0.65px -0.26px color-mix(in srgb, var(--dl-glass-edge) 45%, transparent),
+    inset 0 -1px 0.65px -0.26px color-mix(in srgb, var(--dl-glass-edge) 22%, transparent);
+  --sdp-glass-hover: color-mix(in srgb, var(--dl-glass-text) 10%, transparent);
+  /* Density of the popups below. Light mode skips the extra density large glass gets, so menus and
+     color pickers stay see-through; dark mode keeps the library's value (tokens.css). Set here
+     because the canvas panel sets 0 on itself and custom properties inherit. */
+  --dl-glass-large-density: 0;
+}
+.dark .excalidraw.excalidraw-container {
+  --dl-glass-large-density: 0.3;
+}
+
+.excalidraw.excalidraw-container
+  :is(.Island, .main-menu-trigger, .sidebar-trigger, .zoom-actions, .undo-redo-buttons, .help-icon) {
+  border: 0;
+  color: var(--dl-glass-text);
+  background-color: var(--dl-glass-tint);
+  box-shadow: var(--sdp-glass-edge), var(--dl-glass-shadow);
+  -webkit-backdrop-filter: var(--sdp-glass-filter);
+  backdrop-filter: var(--sdp-glass-filter);
+}
+
+/* Capsules for bars, circles for single buttons; other islands (the shape properties panel) are rounded rects */
+.excalidraw.excalidraw-container .Island {
+  border-radius: var(--dl-radius-md);
+}
+.excalidraw.excalidraw-container :is(.App-toolbar, .sidebar-trigger, .zoom-actions, .undo-redo-buttons) {
+  border-radius: 9999px;
+  overflow: hidden;
+}
+.excalidraw.excalidraw-container :is(.main-menu-trigger, .help-icon) {
+  border-radius: 50%;
+}
+.excalidraw.excalidraw-container .App-toolbar .ToolIcon__icon {
+  border-radius: 9999px;
+}
+
+/* Hover: a light wash on the glass instead of Excalidraw's solid hover color */
+.excalidraw.excalidraw-container :is(.main-menu-trigger, .sidebar-trigger, .help-icon):hover {
+  background-color: color-mix(in srgb, var(--dl-glass-text) 10%, var(--dl-glass-tint));
+}
+
+/* Buttons inside the zoom and undo/redo capsules sit on the shared glass. Excalidraw paints them
+   with background-color: var(--color-surface-low) !important, so these need !important too. */
+.excalidraw.excalidraw-container :is(.zoom-actions, .undo-redo-buttons) button {
+  background-color: transparent !important;
+  color: inherit;
+}
+.excalidraw.excalidraw-container :is(.zoom-actions, .undo-redo-buttons) button:hover:not(:disabled) {
+  background-color: var(--sdp-glass-hover) !important;
+}
+
+/* Option buttons in the shape properties panel: see-through fills on the panel's glass */
+.excalidraw.excalidraw-container .buttonList :is(label, button) {
+  background-color: var(--sdp-glass-hover);
+}
+.excalidraw.excalidraw-container .buttonList :is(label, button):hover {
+  background-color: color-mix(in srgb, var(--dl-glass-text) 16%, transparent);
+}
+.excalidraw.excalidraw-container .buttonList label.active {
+  background-color: color-mix(in srgb, var(--dl-glass-accent) 55%, transparent);
+}
+
+/* Lines inside glass (menu separators, the hex code field's border): translucent instead of solid gray */
+.excalidraw.excalidraw-container .Island {
+  --default-border-color: color-mix(in srgb, var(--dl-glass-text) 12%, transparent);
+}
+
+/* Popups (the main menu, color pickers) are large glass: a deeper shadow and, in dark mode, a denser
+   fill, as the library's .dl-glass--rect does with --dl-glass-large-density */
+.excalidraw.excalidraw-container .Island:not(.App-toolbar, .App-menu__left) {
+  background-color: rgb(from var(--dl-glass-tint) r g b / calc(1 - (1 - alpha) * (1 - var(--dl-glass-large-density))));
+  box-shadow: var(--sdp-glass-edge), var(--dl-glass-shadow-large);
+}
+
+/* The hex code field in the color picker */
+.excalidraw.excalidraw-container .color-picker__input-label {
+  border-radius: 9999px;
+  background-color: color-mix(in srgb, var(--dl-glass-text) 5%, transparent);
+}
+
+/* The menu and Library buttons match the toolbar's height (its 40px buttons plus 4px padding above and below) */
+.excalidraw.excalidraw-container :is(.main-menu-trigger, .sidebar-trigger) {
+  height: calc(var(--lg-button-size) + 8px);
+}
+.excalidraw.excalidraw-container .main-menu-trigger {
+  width: calc(var(--lg-button-size) + 8px);
+}
+
+/* ---------- Clear glass (the cards) ----------
+   No tint and no backdrop filter: the background shows through as it would through a pane of glass.
+   The edge light and shadow from .dl-glass stay. */
+.dl-glass.sdp-clear-glass {
+  --dl-glass-tint: transparent;
+  box-shadow: var(--dl-glass-shadow);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* ---------- Glass lens under the cursor (components/GlassLens.tsx) ----------
+   A capsule of thick glass that forms wherever you press in the app and follows the pointer while
+   you hold ([data-active], set from script). It sits over everything and lets clicks through. In
+   Chromium its rim (#sdp-lens-N, built in script) bends what's under it, splitting bent edges into
+   color, and the middle stays clear. Nothing is drawn on top: the lens shows only as the bending. */
+.sdp-glass-lens {
+  --_w: 140px;
+  --_h: 84px; /* the rim is 30% of this deep (BEZEL in GlassLens.tsx) */
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 2147483000; /* over everything, dialogs and menus included; clicks pass through */
+  width: var(--_w);
+  height: var(--_h);
+  border-radius: 9999px;
+  translate: calc(var(--sdp-lens-x, 0px) - var(--_w) / 2) calc(var(--sdp-lens-y, 0px) - var(--_h) / 2);
+  backdrop-filter: var(--sdp-lens, none);
+  pointer-events: none;
+  opacity: 0;
+  scale: 0.85;
+  transition:
+    opacity 200ms ease,
+    scale 360ms var(--dl-ease-spring);
+}
+
+.sdp-glass-lens[data-active] {
+  opacity: 1;
+  scale: 1;
 }

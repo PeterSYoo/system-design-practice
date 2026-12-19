@@ -16,7 +16,7 @@ export default function QuestionBar() {
 
   const text = question || streamingQuestion || "";
   return (
-    <div className="relative z-10 border-b bg-background">
+    <div className="relative z-10">
       <div className="flex h-11 items-center gap-3 px-4">
         <button
           className="flex min-w-0 items-center gap-1.5 text-sm font-semibold disabled:cursor-default"
@@ -38,7 +38,7 @@ export default function QuestionBar() {
         </span>
       </div>
       {open && text && (
-        <div className="markdown max-h-64 overflow-auto border-t px-4 py-3 text-sm">
+        <div className="markdown max-h-64 overflow-auto px-4 pt-1 pb-3 text-sm">
           <Markdown remarkPlugins={[remarkGfm]}>{text}</Markdown>
         </div>
       )}

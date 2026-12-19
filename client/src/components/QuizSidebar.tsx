@@ -36,8 +36,8 @@ export default function QuizSidebar() {
   const [deleting, setDeleting] = useState(false);
 
   return (
-    <aside className="flex w-64 shrink-0 flex-col border-r bg-sidebar text-sidebar-foreground">
-      <div className="box-content flex h-11 items-center gap-1 border-b bg-background px-2">
+    <aside className="dl-glass dl-glass--rect p-0 [--dl-glass-large-density:0] [--dl-glass-radius:var(--dl-radius-lg)] flex w-64 shrink-0 flex-col">
+      <div className="box-content flex h-11 items-center gap-1 px-2">
         <HomeButton />
         <span className="flex-1 text-sm font-semibold">Quizzes</span>
         <ThemeToggle />

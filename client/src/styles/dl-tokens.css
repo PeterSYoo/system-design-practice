@@ -1,0 +1,238 @@
+/*
+ * Design tokens: the only shared dependency of every component.
+ * Copy this file into any project (React, Vue, plain HTML) before copying components.
+ *
+ * Theme: follows the OS by default. Force a theme with
+ *   <html data-theme="light"> or <html data-theme="dark">
+ */
+
+@layer tokens {
+  :root {
+    /* Color: neutrals */
+    --dl-color-bg: #f6f7f9;
+    --dl-color-surface: #ffffff;
+    --dl-color-surface-2: #eef0f3;
+    /* Foreground layers (opaque sheets): Dark Mode's brighter "elevated" background */
+    --dl-color-surface-elevated: #ffffff;
+    --dl-color-border: #dde1e7;
+    --dl-color-text: #14171c;
+    --dl-color-text-muted: #5b6472;
+
+    /* Color: accent */
+    --dl-color-accent: #3b6cf6;
+    --dl-color-accent-contrast: #ffffff;
+
+    /* Glass material */
+    --dl-glass-tint: rgb(255 255 255 / 0.22);
+    --dl-glass-tint-strong: rgb(255 255 255 / 0.42);
+    --dl-glass-tint-clear: rgb(255 255 255 / 0.08);
+    --dl-glass-tinted-text: #ffffff;
+    --dl-glass-clear-text: #ffffff;
+    --dl-glass-dim-color: #000000;
+    /* Regular glass evens out the backdrop's brightness so text stays legible */
+    --dl-glass-luminosity: contrast(0.82) brightness(1.08);
+    /* Fixed looks for backdrops known to be dark or light (.dl-glass--on-dark / --on-light) */
+    --dl-glass-tint-on-dark: rgb(20 24 32 / 0.32);
+    --dl-glass-text-on-dark: #f4f6fa;
+    --dl-glass-luminosity-on-dark: contrast(0.82) brightness(0.9);
+    --dl-glass-tint-on-light: rgb(255 255 255 / 0.4);
+    --dl-glass-text-on-light: #0d1117;
+    --dl-glass-luminosity-on-light: contrast(0.82) brightness(1.12);
+    /* Specular edge (the 2027 look's brighter edge) and the 2027 look's dark rim just inside it */
+    --dl-glass-edge: rgb(255 255 255 / 0.68);
+    --dl-glass-edge-soft: rgb(255 255 255 / 0.14);
+    /* Rim off by default: the iOS 26 tab bar the glass is fitted to has none. For the 2027 look, set
+       rgb(10 20 40 / 0.1) here and rgb(0 0 0 / 0.32) in dark mode. */
+    --dl-glass-rim-dark: transparent;
+    --dl-glass-rim-dark-size: 6px;
+    /* Badges on toolbar items: a deep red that keeps white text at 4.5:1 in light and dark */
+    --dl-color-badge: #d70015;
+    --dl-color-badge-text: #ffffff;
+    /* Destructive buttons (ButtonRole.destructive): red text that keeps 4.5:1 on glass, a stronger
+       shade for Increase Contrast, and a deep red for the rare destructive fill (white text) */
+    --dl-color-destructive: #d70015;
+    --dl-color-destructive-contrast: #a8000f;
+    --dl-color-destructive-fill: #d70015;
+    /* Selected tabs and toolbar items on glass take the accent (deeper in light mode for 4.5:1) */
+    --dl-glass-selected-text: var(--dl-glass-accent);
+    /* The selected tab in a tab bar: a darker capsule pressed into the bar, as on iOS 26 */
+    --dl-glass-tab-selected: rgb(0 0 0 / 0.08);
+    /* Text levels on glass, like vibrancy's secondaryLabel and tertiaryLabel: % of the text color */
+    --dl-glass-label-secondary: 72%;
+    --dl-glass-label-tertiary: 50%;
+    /* Slider thumb: solid at rest, lifted into translucent glass while dragged */
+    --dl-glass-range-thumb: #ffffff;
+    --dl-glass-range-thumb-lifted: rgb(255 255 255 / 0.22);
+    --dl-glass-range-thumb-shadow: 0 2px 6px rgb(10 20 40 / 0.22), 0 0 0 0.5px rgb(10 20 40 / 0.08);
+    /* Switch track when on: Apple's default is system green; set it to your accent to match .tint() */
+    --dl-glass-switch-on: #34c759;
+    /* Inactive window: how strong text and icons on glass stay (Apple's example dims to 50%) */
+    --dl-glass-inactive-content: 0.5;
+    /* Dimming behind modal sheets and context menus */
+    --dl-glass-backdrop: rgb(10 20 40 / 0.2);
+    /* HUD panels: dark translucent glass with light text in both modes (frost: Reduce Transparency) */
+    --dl-glass-hud-fill: rgb(22 24 30 / 0.66);
+    --dl-glass-hud-frost: rgb(22 24 30 / 0.94);
+    --dl-glass-hud-text: #f4f6fa;
+    --dl-glass-shadow: 0 10px 40px rgb(10 20 40 / 0.18), 0 2px 6px rgb(10 20 40 / 0.08);
+    /* Larger glass (menus, sidebars, popovers) reads as thicker: a deeper shadow */
+    --dl-glass-shadow-large: 0 24px 64px rgb(10 20 40 / 0.24), 0 4px 12px rgb(10 20 40 / 0.1);
+    /* Increase Contrast: glass turns mostly white (light) or black (dark) */
+    --dl-glass-contrast-fill: rgb(255 255 255 / 0.96);
+    --dl-glass-contrast-text: #000000;
+    /* Reduce Transparency: frostier glass that hides more of the backdrop */
+    --dl-glass-frost-fill: color-mix(in srgb, var(--dl-color-surface) 90%, transparent);
+    --dl-glass-text: #0d1117;
+
+    /* Spacing (4px scale) */
+    --dl-space-1: 4px;
+    --dl-space-2: 8px;
+    --dl-space-3: 12px;
+    --dl-space-4: 16px;
+    --dl-space-5: 24px;
+    --dl-space-6: 32px;
+    --dl-space-7: 48px;
+    --dl-space-8: 64px;
+
+    /* Radius */
+    --dl-radius-sm: 6px;
+    --dl-radius-md: 12px;
+    --dl-radius-lg: 20px;
+    --dl-radius-xl: 28px;
+    --dl-radius-pill: 999px;
+
+    /* Continuous corners (Apple's .continuous rounded rectangles), for browsers with corner-shape.
+       A squircle drawn 1.78x the nominal radius eases in from the straight edge where a circle
+       would start abruptly; it matches Apple's continuous corner to 0.14px rms at a 20px radius.
+       Multiply the radius by the scale only where corner-shape applies. Circles stay round. */
+    --dl-corner-continuous: squircle;
+    --dl-corner-continuous-scale: 1.78;
+    /* Capsule ends, fitted to an iOS 26 tab bar: round at the tip, easing into the long edges.
+       Scale the radius along the long edge only (horizontal for a horizontal capsule). */
+    --dl-corner-capsule: superellipse(1.075);
+    --dl-corner-capsule-scale: 1.1;
+
+    /* Blur */
+    --dl-blur-sm: 6px;
+    --dl-blur-md: 14px;
+    --dl-blur-lg: 28px;
+
+    /* Typography */
+    --dl-font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --dl-font-mono: ui-monospace, "SF Mono", "Cascadia Code", Consolas, "Liberation Mono", monospace;
+    --dl-text-xs: 0.75rem;
+    --dl-text-sm: 0.875rem;
+    --dl-text-md: 1rem;
+    --dl-text-lg: 1.25rem;
+    --dl-text-xl: 1.75rem;
+    --dl-text-2xl: 2.5rem;
+
+    /* Default tint for tinted glass: a deeper accent, so text keeps 4.5:1 even at 85% over white */
+    --dl-glass-accent: #2556d6;
+    /* Large glass (cards, popovers, sheets) moves this far toward opaque; Apple makes bigger elements more opaque */
+    --dl-glass-large-density: 0.3;
+    /* Control sizes grow with the reader's text size (rem), so larger text never spills out of
+       a control; at the default 16px they are exactly the px values.
+       Minimum tap target (Apple's default hit region is 44x44 pt) */
+    --dl-size-target: max(44px, 2.75rem);
+    /* Compact controls (Apple's 28x28 pt minimum); on touch screens their hit area stays 44px */
+    --dl-size-target-compact: max(28px, 1.75rem);
+    /* Large controls (.controlSize(.large)); Apple's only published large size is visionOS's 52 pt */
+    --dl-size-target-large: max(52px, 3.25rem);
+
+    /* Preferred glass look (Apple's Clear / Tinted setting): under [data-dl-glass-look="tinted"]
+       glass fills move this far toward opaque, 0 to 1 */
+    --dl-glass-look-tinted: 0.5;
+    /* The current look, 0 (Clear) to 1 (fully opaque). Set it on <html>, e.g. from a slider like
+       Apple's Liquid Glass slider, or use [data-dl-glass-look="tinted"] for --dl-glass-look-tinted */
+    --dl-glass-look: 0;
+
+    /* Motion */
+    --dl-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --dl-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --dl-duration-fast: 120ms;
+    --dl-duration-md: 240ms;
+    /* Larger moves, such as a sheet sliding up from the bottom of the screen */
+    --dl-duration-lg: 360ms;
+    /* Small controls stay enlarged this long after a finger lifts, so they're still easy to see */
+    --dl-duration-touch-hold: 400ms;
+
+    color-scheme: light;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --dl-color-bg: #0d0f13;
+      --dl-color-surface: #161a20;
+      --dl-color-surface-2: #1e232b;
+      --dl-color-surface-elevated: #1c2027;
+      --dl-glass-backdrop: rgb(0 0 0 / 0.45);
+      --dl-color-border: #2a303a;
+      --dl-color-text: #eef1f5;
+      --dl-color-text-muted: #9aa3b2;
+      --dl-color-accent: #6b8fff;
+      --dl-color-accent-contrast: #0d0f13;
+
+      --dl-glass-tint: rgb(20 24 32 / 0.28);
+      --dl-glass-tint-strong: rgb(20 24 32 / 0.5);
+      --dl-glass-tint-clear: rgb(255 255 255 / 0.04);
+      --dl-glass-tinted-text: #ffffff;
+      --dl-glass-luminosity: contrast(0.82) brightness(0.92);
+      --dl-glass-edge: rgb(255 255 255 / 0.36);
+      --dl-glass-edge-soft: rgb(255 255 255 / 0.09);
+      --dl-glass-rim-dark: transparent;
+      --dl-glass-selected-text: #0096ff; /* iOS 26 selected tab, measured (App Store tab bar) */
+      --dl-glass-tab-selected: rgb(0 0 0 / 0.68);
+      --dl-glass-range-thumb-lifted: rgb(255 255 255 / 0.14);
+      --dl-glass-switch-on: #30d158;
+      --dl-color-destructive: #ff453a;
+      --dl-color-destructive-contrast: #ff6961;
+      --dl-glass-shadow: 0 10px 40px rgb(0 0 0 / 0.45), 0 2px 6px rgb(0 0 0 / 0.3);
+      --dl-glass-shadow-large: 0 24px 72px rgb(0 0 0 / 0.6), 0 4px 14px rgb(0 0 0 / 0.4);
+      --dl-glass-contrast-fill: rgb(0 0 0 / 0.92);
+      --dl-glass-contrast-text: #ffffff;
+      --dl-glass-text: #f4f6fa;
+
+      color-scheme: dark;
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --dl-color-bg: #0d0f13;
+    --dl-color-surface: #161a20;
+    --dl-color-surface-2: #1e232b;
+    --dl-color-surface-elevated: #1c2027;
+    --dl-glass-backdrop: rgb(0 0 0 / 0.45);
+    --dl-color-border: #2a303a;
+    --dl-color-text: #eef1f5;
+    --dl-color-text-muted: #9aa3b2;
+    --dl-color-accent: #6b8fff;
+    --dl-color-accent-contrast: #0d0f13;
+
+    --dl-glass-tint: rgb(20 24 32 / 0.28);
+    --dl-glass-tint-strong: rgb(20 24 32 / 0.5);
+    --dl-glass-tint-clear: rgb(255 255 255 / 0.04);
+    --dl-glass-tinted-text: #ffffff;
+    --dl-glass-luminosity: contrast(0.82) brightness(0.92);
+    --dl-glass-edge: rgb(255 255 255 / 0.36);
+    --dl-glass-edge-soft: rgb(255 255 255 / 0.09);
+    --dl-glass-rim-dark: transparent;
+    --dl-glass-selected-text: #0096ff; /* iOS 26 selected tab, measured (App Store tab bar) */
+    --dl-glass-tab-selected: rgb(0 0 0 / 0.68);
+    --dl-glass-range-thumb-lifted: rgb(255 255 255 / 0.14);
+    --dl-glass-switch-on: #30d158;
+    --dl-color-destructive: #ff453a;
+    --dl-color-destructive-contrast: #ff6961;
+    --dl-glass-shadow: 0 10px 40px rgb(0 0 0 / 0.45), 0 2px 6px rgb(0 0 0 / 0.3);
+    --dl-glass-shadow-large: 0 24px 72px rgb(0 0 0 / 0.6), 0 4px 14px rgb(0 0 0 / 0.4);
+    --dl-glass-contrast-fill: rgb(0 0 0 / 0.92);
+    --dl-glass-contrast-text: #ffffff;
+    --dl-glass-text: #f4f6fa;
+
+    color-scheme: dark;
+  }
+
+  [data-dl-glass-look="tinted"] {
+    --dl-glass-look: var(--dl-glass-look-tinted);
+  }
+}

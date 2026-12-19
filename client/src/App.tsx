@@ -3,6 +3,7 @@ import { Loader2, Plus, RotateCcw, TerminalSquare } from "lucide-react";
 import Canvas from "@/components/Canvas";
 import ChatPanel from "@/components/ChatPanel";
 import Dashboard from "@/components/Dashboard";
+import GlassLens from "@/components/GlassLens";
 import NewSessionDialog from "@/components/NewSessionDialog";
 import ProposalBar from "@/components/ProposalBar";
 import QuestionBar from "@/components/QuestionBar";
@@ -140,9 +141,10 @@ export default function App() {
 
   return (
     <TooltipProvider delayDuration={300}>
-      <div className="flex h-screen flex-col overflow-hidden bg-background text-foreground">
+      <GlassLens />
+      <div className="flex h-screen flex-col overflow-hidden text-foreground">
         <HealthBanner />
-        <div className="flex min-h-0 flex-1">
+        <div className="flex min-h-0 flex-1 gap-2 p-2">
           {view === "home" ? (
             <main className="min-w-0 flex-1">
               <Dashboard />
@@ -152,7 +154,7 @@ export default function App() {
           ) : (
             <>
               <SessionSidebar collapsed={collapsed} onToggle={toggleSidebar} onNew={() => setNewOpen(true)} />
-              <main className="flex min-w-0 flex-1 flex-col">
+              <main className="dl-glass dl-glass--rect flex min-w-0 flex-1 flex-col overflow-hidden p-0 [--dl-glass-large-density:0] [--dl-glass-radius:var(--dl-radius-lg)]">
                 {showCanvas || creating ? (
                   <>
                     <QuestionBar />

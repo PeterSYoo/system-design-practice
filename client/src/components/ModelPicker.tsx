@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { ChevronDown } from "lucide-react";
 import { CLAUDE_MODELS, EFFORT_LEVELS, MODELS_WITHOUT_EFFORT, type ClaudeSettings, type EffortLevel } from "@sdp/shared";
 import { api } from "@/api";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { useApp } from "@/state";
 
@@ -13,26 +13,40 @@ const EFFORT_LABELS: Record<EffortLevel, string> = {
   max: "Max",
 };
 
-/** A native select with our own chevron, since the browser's caret ignores right padding. */
-function Select({ fill, className, ...props }: React.ComponentProps<"select"> & { fill?: boolean }) {
+// Radix Select can't use "" as an item value, so "no choice saved" goes by this name in the lists
+const DEFAULT = "default";
+
+/** A dropdown with a glass list; `fill` makes it the larger size and lets it grow. */
+function Picker({
+  fill,
+  label,
+  title,
+  value,
+  disabled,
+  options,
+  onChange,
+}: {
+  fill?: boolean;
+  label: string;
+  title: string;
+  value: string;
+  disabled?: boolean;
+  options: readonly { id: string; label: string }[];
+  onChange: (value: string) => void;
+}) {
   return (
-    <div className={cn("relative", fill && "min-w-0 flex-1")}>
-      <select
-        className={cn(
-          "w-full appearance-none rounded-md border bg-background outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:opacity-50",
-          fill ? "h-9 pr-9 pl-2.5 text-sm" : "h-7 pr-6 pl-1.5 text-xs",
-          className,
-        )}
-        {...props}
-      />
-      <ChevronDown
-        aria-hidden
-        className={cn(
-          "pointer-events-none absolute top-1/2 -translate-y-1/2 text-muted-foreground",
-          fill ? "right-3 size-4" : "right-1.5 size-3.5",
-        )}
-      />
-    </div>
+    <Select value={value || DEFAULT} disabled={disabled} onValueChange={(v) => onChange(v === DEFAULT ? "" : v)}>
+      <SelectTrigger aria-label={label} title={title} size={fill ? "default" : "sm"} className={fill ? "min-w-0 flex-1" : "w-auto"}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {options.map((o) => (
+          <SelectItem key={o.id || DEFAULT} value={o.id || DEFAULT}>
+            {o.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }
 
@@ -62,35 +76,24 @@ export default function ModelPicker({ fill, className }: { fill?: boolean; class
 
   return (
     <div className={cn("flex items-center gap-1.5", className)}>
-      <Select
+      <Picker
         fill={fill}
-        aria-label="Claude model"
+        label="Claude model"
         title="Claude model"
         value={model}
         disabled={busy}
-        onChange={(e) => update({ ...settings, model: e.target.value || undefined })}
-      >
-        {models.map((m) => (
-          <option key={m.id} value={m.id}>
-            {m.label}
-          </option>
-        ))}
-      </Select>
-      <Select
+        options={models}
+        onChange={(v) => update({ ...settings, model: v || undefined })}
+      />
+      <Picker
         fill={fill}
-        aria-label="Effort level"
+        label="Effort level"
         title={noEffort ? "This model has no effort setting" : "Effort level"}
         value={noEffort ? "" : (settings.effort ?? "")}
         disabled={busy || noEffort}
-        onChange={(e) => update({ ...settings, effort: (e.target.value || undefined) as EffortLevel | undefined })}
-      >
-        <option value="">Default effort</option>
-        {EFFORT_LEVELS.map((level) => (
-          <option key={level} value={level}>
-            {EFFORT_LABELS[level]}
-          </option>
-        ))}
-      </Select>
+        options={[{ id: "", label: "Default effort" }, ...EFFORT_LEVELS.map((level) => ({ id: level, label: EFFORT_LABELS[level] }))]}
+        onChange={(v) => update({ ...settings, effort: (v || undefined) as EffortLevel | undefined })}
+      />
     </div>
   );
 }
@@ -98,7 +101,7 @@ export default function ModelPicker({ fill, className }: { fill?: boolean; class
 /** A card with a title and blurb on the left and full-width dropdowns on the right, for the start screens. */
 export function ModelCard({ description }: { description: string }) {
   return (
-    <section className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 rounded-xl border bg-card p-5 shadow-xs">
+    <section className="dl-glass dl-glass--rect sdp-clear-glass [--dl-glass-large-density:0] [--dl-glass-radius:var(--dl-radius-lg)] flex flex-wrap items-center justify-between gap-x-8 gap-y-3 p-5">
       <div className="space-y-1">
         <h2 className="text-base font-semibold">Claude model</h2>
         <p className="text-sm text-muted-foreground">{description}</p>

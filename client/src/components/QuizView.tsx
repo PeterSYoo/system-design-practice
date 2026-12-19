@@ -36,7 +36,7 @@ function LevelPicker() {
               key={level}
               onClick={() => void create(level)}
               disabled={busy}
-              className="group flex items-center gap-4 rounded-xl border bg-card px-4 py-3 text-left shadow-xs transition-colors outline-none hover:border-primary/50 hover:bg-accent/40 focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-60"
+              className="dl-glass dl-glass--rect sdp-clear-glass [--dl-glass-large-density:0] [--dl-glass-radius:var(--dl-radius-lg)] dl-glass--interactive group flex items-center gap-4 px-4 py-3 text-left disabled:pointer-events-none disabled:opacity-60"
             >
               <div className="flex-1">
                 <div className="text-sm font-semibold">{LEVEL_LABEL[level]}</div>
@@ -100,7 +100,7 @@ function QuestionCard({ q, n, live }: { q: QuizQuestion; n: number; live: boolea
 
   return (
     <section className="space-y-3">
-      <div className="space-y-3 rounded-xl border bg-card p-4 shadow-xs">
+      <div className="dl-glass dl-glass--rect sdp-clear-glass [--dl-glass-large-density:0] [--dl-glass-radius:var(--dl-radius-lg)] space-y-3 p-4">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
           <span className="font-medium text-foreground">Question {n}</span>
           <span>·</span>
@@ -250,7 +250,7 @@ export default function QuizView() {
 
   return (
     <div className="flex h-full min-w-0 flex-col">
-      <div className="box-content flex h-11 shrink-0 items-center gap-3 border-b px-4">
+      <div className="box-content flex h-11 shrink-0 items-center gap-3 px-4">
         <span className="text-sm font-semibold">{LEVEL_LABEL[quiz.meta.level]} quiz</span>
         {q && <span className="text-xs text-muted-foreground">Question {quiz.questions.length}</span>}
         <span className="ml-auto rounded-full bg-secondary px-2.5 py-0.5 text-xs font-medium" aria-live="polite">
@@ -269,7 +269,7 @@ export default function QuizView() {
         </div>
       </div>
 
-      <div className="shrink-0 border-t">
+      <div className="shrink-0">
         <div className="mx-auto max-w-2xl space-y-2 px-4 py-3">
           {phase === "done" && !streaming && (
             <Button className="w-full" onClick={() => void next()}>
@@ -290,7 +290,7 @@ export default function QuizView() {
               rows={2}
               disabled={!q}
               placeholder={phase ? PLACEHOLDER[phase] : "Waiting for the first question…"}
-              className="max-h-40 min-h-[2.5rem] flex-1 resize-none rounded-md border bg-transparent px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:opacity-50"
+              className="max-h-40 min-h-[2.5rem] flex-1 resize-none rounded-xl border border-foreground/12 bg-foreground/[0.04] px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:opacity-50"
               style={{ fieldSizing: "content" } as React.CSSProperties}
             />
             <Button size="icon" variant="outline" onClick={submit} disabled={!draft.trim() || !!streaming || !q} aria-label="Send">

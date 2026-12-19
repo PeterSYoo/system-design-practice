@@ -1,0 +1,2600 @@
+/*
+ * Liquid Glass
+ * A CSS take on Apple's Liquid Glass, modeled on the SwiftUI API.
+ * Depends on: tokens/tokens.css
+ * Optional:   liquid-glass.js (pointer-following highlight for --interactive, edge lensing for --lens)
+ *
+ * SwiftUI                                  CSS
+ * .glassEffect()                           .dl-glass                 (regular glass, capsule)
+ * .glassEffect(in: .rect(cornerRadius:))   .dl-glass--rect           (+ --dl-glass-radius)
+ * .glassEffect(in: .circle)                .dl-glass--circle
+ * Glass.clear (+ dimming layer)           .dl-glass--clear          (+ --dl-glass-dim, default 35%)
+ * Glass.identity                           .dl-glass--identity
+ * .tint(color) / .glassProminent           .dl-glass--tinted         (+ --dl-glass-tint-color; text picks black or white)
+ * .prominentClearGlass (UIKit)             .dl-glass--clear.dl-glass--tinted
+ * .interactive()                           .dl-glass--interactive
+ * glassEffectUnion                         .dl-glass--union          (one shared surface, concentric children)
+ * GlassEffectContainer                     a flex/grid group of separate .dl-glass (shapes never blend; spacing has no CSS equivalent)
+ * ToolbarSpacer(.fixed / .flexible)        gap between groups / margin-inline-start: auto
+ * sharedBackgroundVisibility(.hidden)      a standalone .dl-glass outside the union
+ * ConcentricRectangle / .concentric(minimum:)  union children (+ --dl-glass-radius-min)
+ * backgroundExtensionEffect()              .dl-bg-extend             (+ --dl-bg-extend-image, -left, -right)
+ * (adaptive luminosity, by hand)           .dl-glass--on-dark / --on-light  (for backdrops you know)
+ * GlassEffectTransition.materialize        .dl-glass--materialize    (entry/exit via @starting-style)
+ * GlassEffectTransition.identity           (no class: no glass transition)
+ * glassEffectID + matchedGeometry          view-transition-name      (morph with the View Transitions API)
+ * scrollEdgeEffectStyle(.soft)             .dl-scroll-edge           (+ --bottom for bottom bars)
+ * scrollEdgeEffectStyle(.hard)             .dl-scroll-edge--hard     (opaque, even, with a dividing line)
+ *   soft on phones, hard on wider screens  .dl-scroll-edge--hard-wide
+ * tabBarMinimizeBehavior(.onScrollDown)    [data-dl-minimize="scroll-down"]  (+ liquid-glass.js; "scroll-up", "never")
+ * toolbarMinimizationBehavior(for: .navigationBar)  the same attribute on a top bar
+ * .rect(corner: .containerConcentric)       .dl-concentric (+ --dl-concentric-outer / -inset on the container)
+ * .badge() on a toolbar item               .dl-glass__badge inside the button (--dot: indicator only)
+ * inspector (edge-to-edge glass)           .dl-glass--inspector
+ * iPad pointer highlight in a menu or tab bar  .dl-glass__platter (added by liquid-glass.js)
+ * accessibilityShowBorders                 [data-dl-glass-borders] on <html> (your own setting)
+ * accessibilityReduceHighlightingEffects   [data-dl-reduce-highlights] on <html> (your own setting)
+ * Slider                                   input[type=range].dl-glass-range  (thumb lifts into glass while dragged)
+ * Toggle (switch style), UISwitch          input[type=checkbox][role=switch].dl-glass-switch  (knob lifts into glass)
+ * .controlSize(.small) / macOS-size controls  .dl-glass--compact     (28px; a 44px hit area on touch screens)
+ * .controlSize(.large)                     .dl-glass--large          (52px)
+ * .toggleStyle(.button)                    [aria-pressed="true"] on glass outside a union (fills with the tint)
+ * Button(role: .destructive)               .dl-glass--destructive    (red text)
+ * Picker .segmented / UISegmentedControl   .dl-glass--union.dl-glass--segmented  (equal-width segments)
+ * Bars on the vertical axis (2027)        .dl-glass--axis-auto on a union (a column on short, wide screens)
+ * Menu options with checkmarks            [role=menuitemradio|menuitemcheckbox][aria-checked] > .dl-glass__check
+ * Menu groups / preferredElementSize       <hr class="dl-glass__separator"> / .dl-glass__menu-row
+ * Picker(.palette) / displayAsPalette      .dl-glass__menu-row of [role=menuitemradio][aria-checked]
+ * NSToolbarItem.Style.prominent            .dl-glass--tinted (+ --dl-glass-tint-color for backgroundTintColor)
+ * Slider tick marks / vertical slider      .dl-glass-range--ticks (+ --dl-range-ticks) / .dl-glass-range--vertical
+ * scrollEdgeEffectStyle(.automatic)        .dl-scroll-edge--auto     (hard for titles, table headers, 5+ controls)
+ * sheet toolbar (cancellation/confirmation) .dl-glass__sheet-bar     (+ drag to resize or dismiss, liquid-glass.js)
+ * searchable(text:tokens:)                 .dl-glass__token inside .dl-glass--field
+ * Tab items (icon over label when compact) .dl-glass__tab (--stacked: icon over label at any width)
+ * ProgressView (spinner) / UIPageControl   .dl-glass__spinner / .dl-glass-pages
+ * ProgressView(value:) / UIProgressView    progress.dl-glass-progress (no value: indeterminate)
+ * HUD panel / context menu dimming         .dl-glass--hud / [popover].dl-glass--context
+ * secondaryLabel / tertiaryLabel           .dl-glass__label--secondary / --tertiary
+ * DisclosureGroup / disclosure triangle    <details class="dl-glass__disclosure">
+ * Disclosure button (pushDisclosure)       .dl-glass__disclosure-icon in a button with aria-expanded
+ * Keyboard focus in a menu                 accent highlight on [role=menu] items (no ring)
+ * Focus groups (Tab between, arrows within) [data-dl-focus-group] (+ liquid-glass.js)
+ * Directional icons in right-to-left       .dl-glass__icon--directional (mirrored under :dir(rtl))
+ * List / sidebar rows, selection           .dl-glass__row (+ __row-icon) with aria-current or aria-selected
+ * Section header (List, Menu)              .dl-glass__section-title
+ * .badge() in a row / NSMenuItem.badge     .dl-glass__badge--inline (+ --decreased for badgeProminence(.decreased))
+ * Controls revealed on hover               [data-dl-reveal] around .dl-glass__reveal (+ liquid-glass.js for touch)
+ * sheet + presentationDetents             :where(dialog).dl-glass--sheet  ([data-dl-detent="large"] for full height)
+ * searchable (search field in a toolbar)  .dl-glass--field          (a <label> around an <input>)
+ * (system setting: Liquid Glass look)      --dl-glass-look: 0..1 on <html>, or [data-dl-glass-look="tinted"]
+ * (window loses focus)                     [data-dl-inactive] on <html>, set by liquid-glass.js
+ * (the lens look itself)                   .dl-glass--lens           (edge lensing; Chromium + liquid-glass.js)
+ *
+ * Per-instance overrides (don't inherit into nested glass):
+ *   --dl-glass-radius, --dl-glass-padding, --dl-glass-blur, --dl-glass-saturate,
+ *   --dl-glass-bezel, --dl-glass-lens-strength (lens),
+ *   --dl-glass-tint-color, --dl-glass-tint-text (tinted), --dl-glass-dim (clear),
+ *   --dl-glass-inset, --dl-glass-radius-min (union),
+ *   --dl-scroll-edge-size, --dl-scroll-edge-color,
+ *   --dl-minimize-scale, --dl-minimize-origin,
+ *   --dl-bg-extend-image, --dl-bg-extend-left, --dl-bg-extend-right
+ */
+
+/* Registered as non-inheriting so a value set on one glass element never leaks into nested ones */
+@property --dl-glass-radius { syntax: "*"; inherits: false; }
+@property --dl-glass-padding { syntax: "*"; inherits: false; }
+@property --dl-glass-blur { syntax: "*"; inherits: false; }
+@property --dl-glass-saturate { syntax: "*"; inherits: false; }
+@property --dl-glass-tint-color { syntax: "*"; inherits: false; }
+@property --dl-glass-inset { syntax: "*"; inherits: false; }
+@property --dl-glass-dim { syntax: "*"; inherits: false; }
+@property --dl-glass-tint-text { syntax: "*"; inherits: false; }
+@property --dl-glass-radius-min { syntax: "*"; inherits: false; }
+@property --dl-bg-extend-image { syntax: "*"; inherits: false; }
+@property --dl-bg-extend-left { syntax: "*"; inherits: false; }
+@property --dl-bg-extend-right { syntax: "*"; inherits: false; }
+@property --dl-glass-lens { syntax: "*"; inherits: false; }
+@property --dl-glass-bezel { syntax: "*"; inherits: false; }
+@property --dl-glass-lens-strength { syntax: "*"; inherits: false; }
+@property --dl-scroll-edge-size { syntax: "*"; inherits: false; }
+@property --dl-scroll-edge-color { syntax: "*"; inherits: false; }
+@property --dl-minimize-scale { syntax: "*"; inherits: false; }
+@property --dl-minimize-origin { syntax: "*"; inherits: false; }
+
+@layer components {
+  /* ---------- Regular glass (Glass.regular in a Capsule, SwiftUI's default) ---------- */
+
+  .dl-glass {
+    --_radius: var(--dl-glass-radius, var(--dl-radius-pill));
+    --_padding: var(--dl-glass-padding, var(--dl-space-2) var(--dl-space-4));
+    --_blur: var(--dl-glass-blur, var(--dl-blur-md));
+    --_saturate: var(--dl-glass-saturate, 180%);
+    --_fill: var(--dl-glass-tint);
+    --_density: 0; /* 0 to 1: how far the fill moves toward opaque (large glass) */
+    --_look: var(--dl-glass-look, 0); /* same, from the preferred look (0 Clear to 1 fully tinted) */
+    /* Sheen strength. iOS glass has no surface highlight (a still tab bar is flat to within
+       1/255 apart from its edge light), so it's 0 here, and hover and press leave it there. With
+       data-dl-tilt it rests at --dl-glass-sheen-tilt. */
+    --_sheen: 0%;
+    /* Regular glass evens out the backdrop's brightness for legibility (HIG: "adjusts the luminosity") */
+    --_adjust: var(--dl-glass-luminosity);
+    /* The sheen and dark rim, drawn by ::after (or by the glass itself for compact controls on
+       touch screens, where ::after is the hit area) */
+    --_sheen-layer: radial-gradient(
+      120% 90% at var(--dl-glass-tilt-x, 25%) var(--dl-glass-tilt-y, 0%),
+      color-mix(in srgb, var(--dl-glass-edge) calc(var(--_sheen) * var(--dl-glass-highlight, 1)), transparent),
+      transparent 65%
+    );
+    --_rim: inset 0 0 var(--dl-glass-rim-dark-size, 6px) var(--dl-glass-rim-dark, transparent);
+
+    position: relative;
+    isolation: isolate;
+    padding: var(--_padding);
+    /* --_corner-sx/-sy stretch a capsule's ends along its long edge (continuous capsules, below) */
+    border-radius:
+      calc(var(--_radius) * var(--_corner-scale, 1) * var(--_corner-sx, 1)) /
+      calc(var(--_radius) * var(--_corner-scale, 1) * var(--_corner-sy, 1));
+    color: var(--dl-glass-text);
+    background: var(--_fill);
+    box-shadow: var(--dl-glass-shadow);
+    -webkit-backdrop-filter: blur(var(--_blur)) saturate(var(--_saturate)) var(--_adjust);
+    backdrop-filter: blur(var(--_blur)) saturate(var(--_saturate)) var(--_adjust);
+    view-transition-class: dl-glass;
+  }
+
+  /* Opacity. Two things make glass more opaque:
+     - Size: Apple makes larger elements (sidebars, popovers) more opaque than small controls.
+       Large glass sets --_density from --dl-glass-large-density.
+     - Preferred look: Apple lets people choose how opaque Liquid Glass is in system settings
+       (Clear / Tinted, and a Liquid Glass slider in the 2027 releases). The web can't read it, so a
+       site offers its own control and sets --dl-glass-look (0 to 1) on <html>, or
+       [data-dl-glass-look="tinted"]. Clear glass keeps its look (raise --dl-glass-dim instead).
+     Browsers without relative colors keep the plain fill. */
+  @supports (color: rgb(from red r g b)) {
+    .dl-glass {
+      background: rgb(from var(--_fill) r g b / calc(1 - (1 - alpha) * (1 - var(--_density)) * (1 - var(--_look))));
+    }
+  }
+
+  /* .dl-glass sets position: relative, which would override the browser's position for popovers
+     and dialogs, so a glass popover would open at the top of the page instead of the viewport */
+  :where([popover]).dl-glass,
+  :where(dialog).dl-glass:modal {
+    position: fixed;
+  }
+
+  :where(dialog).dl-glass:not(:modal) {
+    position: absolute;
+  }
+
+  :where(button, a, [popover], dialog).dl-glass {
+    border: 0;
+    font: inherit;
+    text-decoration: none;
+  }
+
+  /* Specular edge, fitted to iOS 26 (a dark tab bar traced at 3x, on black). Light sits on the
+     top and bottom edges and fades as the edge turns around the ends, gone at the tip of a
+     capsule; the sides of a rectangle stay dark. Inset shadows pushed in from the top and bottom
+     draw exactly that, following the border-radius:
+     - a bright line about 1pt deep (white at 27% in dark mode, falling off across its depth),
+       as two shadows: a strong one that fades quickly around the ends (by about 45 degrees) and
+       a faint one that reaches nearly to the tip, as iOS's light trails off;
+     - a soft glow behind it (9%) that dies away about 5pt in and fades out by about 40 degrees.
+     The large offsets with nearly equal negative spreads set how far round the ends each reaches;
+     only their difference (the depth on a straight edge) matters there.
+     --dl-glass-highlight (0 to 1, default 1) scales the edge light and sheen; see
+     [data-dl-reduce-highlights] below */
+  .dl-glass::before {
+    --_e: color-mix(in srgb, var(--dl-glass-edge) calc(var(--dl-glass-highlight, 1) * 50%), transparent);
+    --_ef: color-mix(in srgb, var(--dl-glass-edge) calc(var(--dl-glass-highlight, 1) * 22%), transparent);
+    --_es: color-mix(in srgb, var(--dl-glass-edge-soft) calc(var(--dl-glass-highlight, 1) * 100%), transparent);
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    box-shadow:
+      inset 0 4px 0.65px -3.36px var(--_e),
+      inset 0 -4px 0.65px -3.36px var(--_e),
+      inset 0 0.9px 0.65px -0.26px var(--_ef),
+      inset 0 -0.9px 0.65px -0.26px var(--_ef),
+      inset 0 15px 4.9px -13.84px var(--_es),
+      inset 0 -15px 4.9px -13.84px var(--_es);
+    pointer-events: none;
+  }
+
+  /* Sheen: soft light on the surface. Follows the pointer when liquid-glass.js is loaded.
+     The inset shadow is the darkened rim of Apple's 2027 look, just inside the bright edge.
+     It's off by default (--dl-glass-rim-dark: transparent) to match iOS 26; set a color to use it. */
+  .dl-glass::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    box-shadow: var(--_rim);
+    background: var(--_sheen-layer);
+    pointer-events: none;
+  }
+
+  /* Glass that sets its own display (a union is flex, a segmented control grid) would otherwise
+     override the browser's display: none for hidden elements and closed popovers */
+  .dl-glass[hidden],
+  .dl-glass[popover]:not(:popover-open) {
+    display: none;
+  }
+
+  /* ---------- Shapes ---------- */
+
+  .dl-glass--rect {
+    --_radius: var(--dl-glass-radius, var(--dl-radius-xl));
+    --_padding: var(--dl-glass-padding, var(--dl-space-5));
+  }
+
+  /* Large glass (menus, sidebars, popovers) reads as thicker material: denser, with a deeper
+     shadow and softer light scattering. liquid-glass.js also widens its lens rim with size. */
+  .dl-glass--rect,
+  :where([popover], dialog).dl-glass {
+    --_density: var(--dl-glass-large-density);
+    box-shadow: var(--dl-glass-shadow-large);
+  }
+
+  .dl-glass--circle {
+    --_radius: 50%;
+    --_padding: var(--dl-glass-padding, 0);
+    display: inline-grid;
+    place-items: center;
+    aspect-ratio: 1;
+  }
+
+  /* Continuous corners. iOS draws rounded rectangles with Apple's continuous curve: it eases in
+     from the straight edge, about 1.5x the radius out, where a CSS quarter circle starts bending
+     abruptly at the radius. Where corner-shape is supported (Chromium), rect glass and sheets draw
+     a squircle matched to Apple's continuous corner (--dl-corner-continuous) in a box scaled by
+     --dl-corner-continuous-scale. --_radius and the concentric maths stay nominal; only the drawn
+     border-radius is scaled. Capsules (the default shape, union children included) keep round
+     tips, as on iOS, but ease into their long edges: fitted to an iOS 26 tab bar, the ends are a
+     near-circular superellipse (--dl-corner-capsule) stretched along the long edge by
+     --dl-corner-capsule-scale. That halves the gap to iOS at the shoulder, where a semicircle
+     meets the edge with a visible kink. Circles stay round. Other browsers keep circular
+     corners at the nominal radius. */
+  @supports (corner-shape: superellipse(2)) {
+    .dl-glass,
+    .dl-concentric {
+      --_corner-scale: 1;
+    }
+
+    .dl-glass--rect,
+    :where(dialog).dl-glass--sheet {
+      --_corner-scale: var(--dl-corner-continuous-scale);
+      corner-shape: var(--dl-corner-continuous);
+    }
+
+    /* Capsules: everything but rects, circles, sheets, the inspector and children of rect glass.
+       Horizontal by default; a bar stacked on the vertical axis stretches along its height. */
+    .dl-glass:where(:not(.dl-glass--rect, .dl-glass--circle, .dl-glass--sheet, .dl-glass--inspector, .dl-glass--rect > *)) {
+      --_corner-sx: var(--dl-corner-capsule-scale);
+      corner-shape: var(--dl-corner-capsule);
+    }
+
+    @media (orientation: landscape) and (max-height: 30rem) {
+      .dl-glass--union.dl-glass--axis-auto {
+        --_corner-sx: 1;
+        --_corner-sy: var(--dl-corner-capsule-scale);
+      }
+    }
+
+    /* The edge light, sheen and rim copy the radius with inherit; the shape doesn't inherit on its own */
+    .dl-glass::before,
+    .dl-glass::after {
+      corner-shape: inherit;
+    }
+  }
+
+  /* Device tilt (data-dl-tilt, liquid-glass.js) moves a resting highlight, so glass keeps a soft
+     one while it's on. */
+  :where([data-dl-tilt]) .dl-glass {
+    --_sheen: var(--dl-glass-sheen-tilt, 30%);
+  }
+
+  /* ---------- Known backdrops ----------
+     Apple's regular glass looks darker over dark content and lighter over light content.
+     CSS can't measure the backdrop, so set this by hand where you know what's behind. */
+
+  .dl-glass--on-dark {
+    --_fill: var(--dl-glass-tint-on-dark);
+    --_adjust: var(--dl-glass-luminosity-on-dark);
+    color: var(--dl-glass-text-on-dark);
+  }
+
+  .dl-glass--on-light {
+    --_fill: var(--dl-glass-tint-on-light);
+    --_adjust: var(--dl-glass-luminosity-on-light);
+    color: var(--dl-glass-text-on-light);
+  }
+
+  /* ---------- Variants ---------- */
+
+  /* Glass.clear: highly translucent, only for controls over rich media (photos, video).
+     Apple: add a dimming layer beneath it for legibility; the HIG suggests 35% black over
+     bright content. Set --dl-glass-dim: 0% when the media is already dark. */
+  .dl-glass--clear {
+    --_fill: var(--dl-glass-tint-clear);
+    --_blur: var(--dl-glass-blur, var(--dl-blur-sm));
+    --_dim: var(--dl-glass-dim, 35%);
+    --_adjust: brightness(1);
+    background:
+      linear-gradient(var(--_fill), var(--_fill)),
+      color-mix(in srgb, var(--dl-glass-dim-color) var(--_dim), transparent);
+    color: var(--dl-glass-clear-text);
+  }
+
+  /* .tint(color) and .glassProminent: colored glass for the primary action.
+     Apple tints the glass, not the symbol, and asks for 4.5:1 text contrast, so the tint is dense
+     (85%) and the text turns black or white, whichever contrasts more with the tint. That holds
+     4.5:1 against the tint itself; mid-tone tints can dip a little over extreme backdrops, and
+     Increase Contrast makes them solid. Override with --dl-glass-tint-text. */
+  /* A toggle button on its own (aria-pressed="true", outside a union) shows its on state the
+     way Apple's toggle buttons do: the background fills with the tint, like prominent glass */
+  .dl-glass--tinted,
+  .dl-glass--interactive:where([aria-pressed="true"]:not(.dl-glass--union > *)) {
+    --_tint: var(--dl-glass-tint-color, var(--dl-glass-accent));
+    --_fill: color-mix(in srgb, var(--_tint) 85%, transparent);
+    color: var(--dl-glass-tint-text, var(--dl-glass-tinted-text));
+    font-weight: 600;
+  }
+
+  /* L* 49.4 is where black and white text have equal contrast (relative luminance 0.179) */
+  @supports (color: lch(from red l c h)) {
+    .dl-glass--tinted,
+    .dl-glass--interactive:where([aria-pressed="true"]:not(.dl-glass--union > *)) {
+      color: var(--dl-glass-tint-text, lch(from var(--_tint) calc((49.4 - l) * 1000) 0 0));
+    }
+  }
+
+  /* UIKit's prominentClearGlass: a lighter tint, still see-through over media, on the dimming layer */
+  .dl-glass--clear.dl-glass--tinted,
+  .dl-glass--clear.dl-glass--interactive:where([aria-pressed="true"]:not(.dl-glass--union > *)) {
+    --_fill: color-mix(in srgb, var(--_tint) 60%, transparent);
+  }
+
+  /* Glass.identity: no effect at all, as if the glass weren't applied */
+  .dl-glass--identity {
+    background: none;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .dl-glass--identity::before,
+  .dl-glass--identity::after {
+    display: none;
+  }
+
+  /* ---------- .interactive(): responds to hover and press ---------- */
+
+  .dl-glass--interactive {
+    /* Apple's default hit region is 44x44 pt */
+    min-block-size: var(--dl-size-target);
+    min-inline-size: var(--dl-size-target);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      background-color var(--dl-duration-fast) var(--dl-ease-out),
+      box-shadow var(--dl-duration-md) var(--dl-ease-out);
+  }
+
+  /* Buttons center their label natively; links need help once they're taller than their text */
+  :where(a).dl-glass--interactive:not(.dl-glass--circle, .dl-glass--rect) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* A press doesn't swell the glass or brighten it into a pill: the glass keeps what it shows at
+     rest or under the pointer, and the label takes a slight value change (its text color at 80%).
+     currentColor in text-fill-color is the element's own color, so each variant (clear, tinted,
+     destructive) dims its own label. Union items get the same change through color (below). */
+  .dl-glass--interactive:where(:not(.dl-glass--union > *)):active {
+    -webkit-text-fill-color: color-mix(in srgb, currentColor 80%, transparent);
+  }
+
+  .dl-glass--interactive:where(:not(.dl-glass--union > *)):active > svg {
+    opacity: 0.8;
+  }
+
+  /* Hover leaves standalone glass as it is: no lift, shadow or sheen. Toolbars and segmented
+     controls show no hover either; menus and tab bars get the pointer platter (below). */
+
+  .dl-glass--interactive:focus-visible {
+    outline: 2px solid var(--dl-color-accent);
+    outline-offset: 3px;
+  }
+
+  /* Compact controls (macOS-sized): 28px. On a touch screen they keep that size and layout, and
+     only the hit area grows to the 44px target, as Apple asks for touch on a Mac: make tap
+     targets bigger, not the controls. ::after becomes the hit area, so the sheen and dark rim it
+     normally draws move onto the glass itself. */
+  .dl-glass--compact {
+    min-block-size: var(--dl-size-target-compact);
+    min-inline-size: var(--dl-size-target-compact);
+  }
+
+  .dl-glass--compact:not(.dl-glass--circle) {
+    --_padding: var(--dl-glass-padding, var(--dl-space-1) var(--dl-space-3));
+  }
+
+  @media (any-pointer: coarse) {
+    .dl-glass--interactive.dl-glass--compact {
+      box-shadow: var(--_rim), var(--dl-glass-shadow);
+    }
+
+    .dl-glass.dl-glass--interactive.dl-glass--compact:not(.dl-glass--union > *) {
+      background-image: var(--_sheen-layer);
+    }
+
+    /* Clear glass keeps its fill layer over the dimming color */
+    .dl-glass--clear.dl-glass--interactive.dl-glass--compact:not(.dl-glass--union > *) {
+      background-image: var(--_sheen-layer), linear-gradient(var(--_fill), var(--_fill));
+    }
+
+    .dl-glass--interactive.dl-glass--compact::after {
+      inset-block: min(0px, calc(50% - var(--dl-size-target) / 2));
+      inset-inline: min(0px, calc(50% - var(--dl-size-target) / 2));
+      background: none;
+      box-shadow: none;
+      pointer-events: auto;
+    }
+
+    /* In a union the neighbors sit right beside it, so the hit area grows only up and down
+       (liquid-glass.js passes clicks in the gaps to the nearest item) */
+    .dl-glass--union > .dl-glass--interactive.dl-glass--compact::after {
+      inset-inline: 0;
+    }
+  }
+
+  /* Large controls (.controlSize(.large)): a prominent size for a standalone primary action */
+  .dl-glass--large {
+    min-block-size: var(--dl-size-target-large);
+    min-inline-size: var(--dl-size-target-large);
+  }
+
+  .dl-glass--large:not(.dl-glass--circle) {
+    --_padding: var(--dl-glass-padding, var(--dl-space-3) var(--dl-space-5));
+  }
+
+  /* ---------- Button roles (ButtonRole) ----------
+     Destructive buttons use red text, like the system red of Apple's destructive role. Never make
+     a destructive button the prominent (tinted) one; if you must, it fills with a deep red. */
+  .dl-glass--destructive {
+    color: var(--dl-color-destructive);
+  }
+
+  .dl-glass--destructive.dl-glass--tinted {
+    --_tint: var(--dl-glass-tint-color, var(--dl-color-destructive-fill));
+  }
+
+  /* ---------- Segmented control (Picker .segmented, UISegmentedControl) ----------
+     A union whose segments all get the width of the widest one, as Apple's do */
+  .dl-glass--union.dl-glass--segmented {
+    display: inline-grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+  }
+
+  .dl-glass--segmented > .dl-glass {
+    justify-content: center;
+    text-align: center;
+  }
+
+  /* ---------- Bars on the vertical axis (2027: toolbarVerticalBehavior, UIVerticalBarEdge) ----------
+     When a screen is short and wide, like a phone held sideways, Apple can move bar items into a
+     vertical bar on one side (leading or trailing, chosen by the system from locale and device).
+     .dl-glass--axis-auto stacks a union, or a segmented control, into a column there. Place the
+     bar on that edge yourself, inside the safe area. Leave the class off a bar that works better
+     horizontally (toolbarVerticalBehavior(.disabled)), such as a video player's controls. */
+  @media (orientation: landscape) and (max-height: 30rem) {
+    .dl-glass--union.dl-glass--axis-auto {
+      flex-direction: column;
+    }
+
+    .dl-glass--union.dl-glass--segmented.dl-glass--axis-auto {
+      grid-auto-flow: row;
+      grid-auto-rows: 1fr;
+    }
+  }
+
+  /* ---------- Menu parts ----------
+     .dl-glass__menu-row: Apple's small and medium menu layouts (preferredElementSize), a row of
+     three or four items with icons (and, for medium, a short label) above the list. Its items
+     are plain buttons on quiet tiles, so no glass sits on the menu's glass. As a palette
+     (Picker with the .palette style, UIKit's displayAsPalette) the tiles are choices instead:
+     role="menuitemradio" with aria-checked, and the chosen tile takes the accent.
+     .dl-glass__separator: the gap Apple draws between groups of menu items, as a band across
+     the menu. Use an <hr> (it's a separator to assistive tech). */
+  .dl-glass__menu-row {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: var(--_inset, var(--dl-space-1));
+  }
+
+  .dl-glass__menu-row > * {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--dl-space-1);
+    min-block-size: var(--dl-size-target);
+    margin: 0;
+    border: 0;
+    border-radius: max(var(--_radius-min, var(--dl-radius-sm)), var(--_concentric, var(--dl-radius-sm)));
+    padding: var(--dl-space-2) var(--dl-space-1);
+    background: color-mix(in srgb, currentColor 8%, transparent);
+    color: inherit;
+    font: inherit;
+    font-size: var(--dl-text-xs);
+    text-align: center;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color var(--dl-duration-fast) var(--dl-ease-out);
+  }
+
+  .dl-glass__menu-row > :is(:hover, :active) {
+    background: color-mix(in srgb, currentColor 16%, transparent);
+  }
+
+  .dl-glass__menu-row > :focus-visible {
+    outline: 2px solid var(--dl-color-accent);
+    outline-offset: -2px;
+  }
+
+  /* The chosen tile of a palette */
+  .dl-glass__menu-row > [aria-checked="true"] {
+    background: color-mix(in srgb, var(--dl-glass-accent) 24%, transparent);
+    color: var(--dl-glass-selected-text);
+  }
+
+  .dl-glass__menu-row > [aria-checked="true"]:hover {
+    background: color-mix(in srgb, var(--dl-glass-accent) 32%, transparent);
+  }
+
+  .dl-glass__separator {
+    flex: none;
+    block-size: var(--dl-glass-separator-size, 6px);
+    margin: var(--dl-space-1) calc(-1 * var(--_inset, 0px));
+    border: 0;
+    background: color-mix(in srgb, currentColor 10%, transparent);
+  }
+
+  /* Checkmarks for options in a menu: a pop-up button's choices (Picker with the menu style),
+     or a Toggle in a menu. Give each option role="menuitemradio" (one choice) or
+     "menuitemcheckbox" (on/off) with aria-checked, and a leading .dl-glass__check span. Every
+     option keeps the space, so the labels line up; the mark shows on the checked one. */
+  .dl-glass__check {
+    display: inline-block;
+    flex: none;
+    inline-size: 1em;
+    margin-inline-end: var(--dl-space-2);
+    font-weight: 600;
+    text-align: center;
+  }
+
+  .dl-glass__check::before {
+    content: "\2713" / "";
+    visibility: hidden;
+  }
+
+  [aria-checked="true"] > .dl-glass__check::before {
+    visibility: visible;
+  }
+
+  /* Pop-up button: the current choice and up/down chevrons, like chevron.up.chevron.down */
+  .dl-glass__chevrons {
+    display: inline-block;
+    margin-inline-start: var(--dl-space-2);
+    font-size: 0.75em;
+    line-height: 1;
+    opacity: 0.6;
+  }
+
+  .dl-glass__chevrons::before {
+    content: "\25B4\A\25BE" / "";
+    white-space: pre;
+    display: inline-block;
+    line-height: 0.75;
+    vertical-align: middle;
+  }
+
+  /* Context menus (a menu popover opened from content) dim what's behind them, as Apple does */
+  :where([popover]).dl-glass--context::backdrop {
+    background: var(--dl-glass-backdrop);
+  }
+
+  /* ---------- Search tokens (searchable(text:tokens:)) ----------
+     A search term turned into a filter: a tinted capsule inside .dl-glass--field, before the
+     input, with an optional remove button. */
+  .dl-glass__token {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: var(--dl-space-1);
+    max-inline-size: 12em;
+    padding: 2px var(--dl-space-1) 2px var(--dl-space-2);
+    border-radius: var(--dl-radius-pill);
+    background: color-mix(in srgb, var(--dl-glass-accent) 22%, transparent);
+    font-size: var(--dl-text-sm);
+    white-space: nowrap;
+  }
+
+  .dl-glass__token > button {
+    display: grid;
+    place-items: center;
+    inline-size: max(24px, 1.5rem);
+    block-size: max(24px, 1.5rem);
+    margin: -2px 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .dl-glass__token > button:hover {
+    background: color-mix(in srgb, currentColor 14%, transparent);
+  }
+
+  /* ---------- Tab bar items ----------
+     Apple stacks a tab's icon above its label on narrow screens and sets them side by side on
+     wide ones. Put the class on each tab (a union child), with the icon first. */
+  .dl-glass__tab {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    font-size: var(--dl-text-xs);
+    --_tab-overlap: var(--dl-glass-tab-overlap, 8px);
+  }
+
+  /* iOS sets stacked tabs closer together than their selected capsule is wide: measured from an
+     iOS 26 tab bar, the capsule is 77pt but tabs sit 69pt apart, so it reaches about 4pt into
+     each neighbor's slot. Adjacent tabs overlap by --dl-glass-tab-overlap (set it on the tab
+     bar; 8px stacked, 0 when the label sits beside the icon). */
+  .dl-glass--union > .dl-glass__tab + .dl-glass__tab {
+    margin-inline-start: calc(-1 * (var(--_inset) + var(--_tab-overlap)));
+  }
+
+  /* A badge on a stacked tab overlaps the icon's top-right corner instead of the tab's, measured
+     from iOS 26: an 18pt badge centered 21pt from the tab's center, its top 2pt below the tab's.
+     Counts that widen the badge grow away from the icon. */
+  .dl-glass__tab > .dl-glass__badge {
+    inset-block-start: 2px;
+    inset-inline-start: calc(50% + 12px);
+    inset-inline-end: auto;
+  }
+
+  /* From 40rem up the label sits beside the icon, as on iPad, unless .dl-glass__tab--stacked
+     keeps the iPhone layout at every width */
+  @media (min-width: 40rem) {
+    .dl-glass__tab:not(.dl-glass__tab--stacked) {
+      flex-direction: row;
+      gap: var(--dl-space-2);
+      font-size: inherit;
+      --_tab-overlap: var(--dl-glass-tab-overlap, 0px);
+    }
+
+    .dl-glass__tab:not(.dl-glass__tab--stacked) > .dl-glass__badge {
+      inset-block-start: -4px;
+      inset-inline-start: auto;
+      inset-inline-end: -4px;
+    }
+
+    .dl-glass__tab:not(.dl-glass__tab--stacked) > .dl-glass__badge--dot {
+      inset-block-start: 2px;
+      inset-inline-end: 2px;
+    }
+  }
+
+  /* ---------- Activity indicator (ProgressView, UIActivityIndicatorView) ----------
+     A small spinner, e.g. inside a button whose action takes a moment (add aria-busy="true" to
+     the button). Under Reduce Motion it pulses slowly instead of spinning. */
+  .dl-glass__spinner {
+    display: inline-block;
+    flex: none;
+    inline-size: 1em;
+    block-size: 1em;
+    box-sizing: border-box;
+    border: 2px solid color-mix(in srgb, currentColor 25%, transparent);
+    border-block-start-color: currentColor;
+    border-radius: 50%;
+    vertical-align: -0.15em;
+    animation: dl-glass-spin 0.8s linear infinite;
+  }
+
+  @keyframes dl-glass-spin {
+    to {
+      rotate: 1turn;
+    }
+  }
+
+  @keyframes dl-glass-pulse {
+    to {
+      opacity: 0.35;
+    }
+  }
+
+  /* ---------- Page control (UIPageControl) ----------
+     Dots for the pages of a paged view; the current one is solid. Add .dl-glass for Apple's
+     translucent background. Each dot is a button with aria-current="true" on the current page;
+     keep it to about ten pages. */
+  .dl-glass-pages {
+    --_padding: var(--dl-glass-padding, 0 var(--dl-space-1));
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .dl-glass-pages > button {
+    display: grid;
+    place-items: center;
+    inline-size: 24px;
+    block-size: 28px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  .dl-glass-pages > button::before {
+    content: "";
+    inline-size: 7px;
+    block-size: 7px;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.35;
+    transition: opacity var(--dl-duration-fast) var(--dl-ease-out);
+  }
+
+  .dl-glass-pages > button:is([aria-current]:not([aria-current="false"]), :hover)::before {
+    opacity: 1;
+  }
+
+  .dl-glass-pages > button:focus-visible {
+    outline: 2px solid var(--dl-color-accent);
+    outline-offset: -4px;
+    border-radius: var(--dl-radius-sm);
+  }
+
+  /* ---------- HUD (NSPanel's HUD style) ----------
+     Dark, translucent glass with light text in both light and dark mode, for panels over media or
+     immersive content. Use color sparingly on it. */
+  .dl-glass--hud {
+    --_fill: var(--dl-glass-hud-fill);
+    --_adjust: brightness(0.75); /* darken the backdrop, whatever the theme */
+    color: var(--dl-glass-hud-text);
+    color-scheme: dark;
+  }
+
+  /* ---------- Text field on glass (Apple's toolbar search field) ----------
+     A <label class="dl-glass dl-glass--field"> around an <input> (and an optional icon). The
+     input is see-through and the glass shows the focus ring. Apple uses a glass search field in
+     toolbars and a plain one inside scrolling content, so use this only in floating bars. */
+  .dl-glass--field {
+    display: flex;
+    align-items: center;
+    gap: var(--dl-space-2);
+    min-block-size: var(--dl-size-target);
+    cursor: text;
+  }
+
+  .dl-glass--field > :where(input, textarea) {
+    flex: 1;
+    min-inline-size: 0;
+    margin: 0;
+    border: 0;
+    padding: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    outline: none;
+    /* Apple tints the text cursor with the accent color */
+    caret-color: var(--dl-color-accent);
+  }
+
+  /* On tinted glass the accent would vanish into the fill */
+  .dl-glass--tinted.dl-glass--field > :where(input, textarea) {
+    caret-color: currentColor;
+  }
+
+  .dl-glass--field > :where(input, textarea)::placeholder {
+    color: inherit;
+    opacity: 0.7;
+  }
+
+  /* Clear button at the trailing end of a search field, like Apple's xmark.circle.fill: a filled
+     circle in the field's text color with the × cut out, in a 24px target. It appears once the
+     field has text (in Chromium, while it's focused or hovered); Firefox has none. */
+  .dl-glass--field > input[type="search"]::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    appearance: none;
+    inline-size: 24px;
+    block-size: 24px;
+    margin: 0;
+    background: color-mix(in srgb, currentColor 45%, transparent);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill-rule='evenodd' d='M10 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16ZM7 5.6l3 3 3-3 1.4 1.4-3 3 3 3-1.4 1.4-3-3-3 3-1.4-1.4 3-3-3-3Z'/%3E%3C/svg%3E") center / 18px no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill-rule='evenodd' d='M10 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16ZM7 5.6l3 3 3-3 1.4 1.4-3 3 3 3-1.4 1.4-3-3-3 3-1.4-1.4 3-3-3-3Z'/%3E%3C/svg%3E") center / 18px no-repeat;
+    cursor: pointer;
+  }
+
+  .dl-glass--field > input[type="search"]::-webkit-search-cancel-button:hover {
+    background: color-mix(in srgb, currentColor 65%, transparent);
+  }
+
+  .dl-glass--field > svg {
+    flex: none;
+    inline-size: 1.1em;
+    block-size: 1.1em;
+  }
+
+  .dl-glass--field:focus-within {
+    outline: 2px solid var(--dl-color-accent);
+    outline-offset: 3px;
+  }
+
+  /* ---------- Sheet (sheet + presentationDetents) ----------
+     A <dialog class="dl-glass dl-glass--sheet"> opened with showModal(). At partial height Apple
+     insets the sheet from the screen edges as a glass card; at full height the glass turns
+     opaque and the sheet meets the screen edges. [data-dl-detent="large"] is the full-height
+     state. Inset: --dl-glass-sheet-inset; width cap: --dl-glass-sheet-width. */
+  :where(dialog).dl-glass--sheet {
+    --_inset: var(--dl-glass-sheet-inset, var(--dl-space-2));
+    --_radius: var(--dl-glass-radius, var(--dl-radius-xl));
+    --_padding: var(--dl-glass-padding, var(--dl-space-5));
+    inset: auto 0 var(--_inset);
+    inline-size: min(calc(100% - 2 * var(--_inset)), var(--dl-glass-sheet-width, 40rem));
+    max-inline-size: none;
+    max-block-size: calc(100dvh - 2 * var(--dl-space-8));
+    margin: 0 auto;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+
+  :where(dialog).dl-glass--sheet[data-dl-detent="large"] {
+    /* Dark Mode raises foreground layers to a brighter "elevated" surface */
+    --_fill: var(--dl-color-surface-elevated);
+    inset: var(--dl-space-8) 0 0;
+    inline-size: min(100%, var(--dl-glass-sheet-width, 40rem));
+    block-size: auto; /* dialogs default to fit-content; stretch between the insets */
+    max-block-size: none;
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+  }
+
+  /* Grabber for resizable sheets: a short bar with a 44px tall hit area */
+  .dl-glass__grabber {
+    display: block;
+    box-sizing: border-box; /* 44 x 44 hit area around a 36 x 5 bar */
+    inline-size: 44px;
+    block-size: 44px;
+    margin: calc(-1 * var(--dl-space-5)) auto 0;
+    padding: 19.5px 4px;
+    border: 0;
+    border-radius: var(--dl-radius-pill);
+    background: color-mix(in srgb, currentColor 30%, transparent);
+    background-clip: content-box;
+    cursor: pointer;
+  }
+
+  .dl-glass__grabber:focus-visible {
+    outline: 2px solid var(--dl-color-accent);
+    outline-offset: -12px;
+  }
+
+  /* Dragging the grabber or the sheet bar resizes or dismisses the sheet (liquid-glass.js), so
+     touch drags there move the sheet instead of scrolling the page */
+  .dl-glass__grabber,
+  .dl-glass__sheet-bar {
+    touch-action: none;
+  }
+
+  /* Sheet bar: Cancel or Close on the leading edge, the title in the middle, Done on the trailing
+     edge, as Apple places them (HIG, March 2026). Keep three children; use an empty <span> for a
+     missing button so the title stays centered. */
+  .dl-glass__sheet-bar {
+    display: grid;
+    grid-template-columns: minmax(var(--dl-size-target), 1fr) auto minmax(var(--dl-size-target), 1fr);
+    align-items: center;
+    gap: var(--dl-space-2);
+    margin-block-end: var(--dl-space-3);
+  }
+
+  .dl-glass__sheet-bar > :first-child {
+    justify-self: start;
+  }
+
+  .dl-glass__sheet-bar > :nth-child(2) {
+    margin: 0;
+    font-size: inherit;
+    font-weight: 600;
+    text-align: center;
+  }
+
+  .dl-glass__sheet-bar > :last-child {
+    justify-self: end;
+  }
+
+  :where(dialog).dl-glass--sheet::backdrop {
+    background: var(--dl-glass-backdrop);
+  }
+
+  /* On wide screens Apple centers sheets over the dimmed window (iPad's form sheet) */
+  @media (min-width: 48rem) {
+    :where(dialog).dl-glass--sheet,
+    :where(dialog).dl-glass--sheet[data-dl-detent="large"] {
+      inset: 0;
+      margin: auto;
+      border-radius: calc(var(--_radius) * var(--_corner-scale, 1));
+    }
+
+    :where(dialog).dl-glass--sheet {
+      block-size: fit-content;
+    }
+
+    :where(dialog).dl-glass--sheet[data-dl-detent="large"] {
+      block-size: calc(100dvh - 2 * var(--dl-space-8));
+    }
+  }
+
+  /* Presentation: Apple's sheets move up from the bottom edge to cover the content, and back
+     down when dismissed; centered sheets on wide screens rise from below too. A sheet dragged
+     down leaves from where the finger let go (liquid-glass.js). data-dl-presentation="cross-fade"
+     fades the sheet in over the content instead (SwiftUI's crossFade, 2027). Under Reduce Motion
+     every sheet fades. The dimming fades in and out with it. */
+  :where(dialog).dl-glass--sheet::backdrop {
+    transition:
+      opacity var(--dl-duration-md) var(--dl-ease-out),
+      display var(--dl-duration-md) allow-discrete,
+      overlay var(--dl-duration-md) allow-discrete;
+  }
+
+  :where(dialog).dl-glass--sheet:not([open])::backdrop {
+    opacity: 0;
+  }
+
+  @starting-style {
+    :where(dialog).dl-glass--sheet[open]::backdrop {
+      opacity: 0;
+    }
+  }
+
+  :where(dialog).dl-glass--sheet[data-dl-presentation="cross-fade"] {
+    transition:
+      opacity var(--dl-duration-md) var(--dl-ease-out),
+      display var(--dl-duration-md) allow-discrete,
+      overlay var(--dl-duration-md) allow-discrete;
+  }
+
+  :where(dialog).dl-glass--sheet[data-dl-presentation="cross-fade"]:not([open]) {
+    opacity: 0;
+  }
+
+  @starting-style {
+    :where(dialog).dl-glass--sheet[data-dl-presentation="cross-fade"][open] {
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :where(dialog).dl-glass--sheet:not([data-dl-presentation="cross-fade"]) {
+      transition:
+        translate var(--dl-duration-lg) var(--dl-ease-out),
+        display var(--dl-duration-lg) allow-discrete,
+        overlay var(--dl-duration-lg) allow-discrete;
+    }
+
+    :where(dialog).dl-glass--sheet:not([data-dl-presentation="cross-fade"]):not([open]) {
+      translate: 0 100dvh;
+    }
+
+    @starting-style {
+      :where(dialog).dl-glass--sheet:not([data-dl-presentation="cross-fade"])[open] {
+        translate: 0 100dvh;
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :where(dialog).dl-glass--sheet {
+      transition:
+        opacity var(--dl-duration-fast) ease,
+        display var(--dl-duration-fast) allow-discrete,
+        overlay var(--dl-duration-fast) allow-discrete;
+    }
+
+    :where(dialog).dl-glass--sheet:not([open]) {
+      opacity: 0;
+    }
+
+    @starting-style {
+      :where(dialog).dl-glass--sheet[open] {
+        opacity: 0;
+      }
+    }
+  }
+
+  /* ---------- Union: one shared surface for a group (glassEffectUnion) ----------
+     Apple only unites items of the same shape and variant, so keep tinted items out of a union:
+     place them beside it as their own glass. */
+
+  .dl-glass--union {
+    --_inset: var(--dl-glass-inset, var(--dl-space-1));
+    --_padding: var(--_inset);
+    /* Concentric corners for children: outer radius minus the inset, never below a minimum
+       (like ConcentricRectangle's .concentric(minimum:)) so they don't go square */
+    --_concentric: calc(var(--_radius) - var(--_inset));
+    --_radius-min: var(--dl-glass-radius-min, var(--dl-radius-sm));
+    display: flex;
+    gap: var(--_inset);
+  }
+
+  /* Children share the parent's glass instead of stacking glass on glass */
+  .dl-glass--union > .dl-glass {
+    --_radius: max(var(--_radius-min), var(--_concentric));
+    background: transparent;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .dl-glass--union > .dl-glass::before,
+  .dl-glass--union > .dl-glass::after {
+    opacity: 0;
+    transition: opacity var(--dl-duration-fast);
+  }
+
+  /* Selected/hovered child: denser glass plus a faint text-colored layer so it reads in light and dark */
+  .dl-glass--union > .dl-glass:is(:hover, [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"])) {
+    --_selected: color-mix(in srgb, var(--dl-glass-text) 9%, transparent);
+    background: linear-gradient(var(--_selected), var(--_selected)), var(--dl-glass-tint-strong);
+  }
+
+  .dl-glass--union > .dl-glass:is(:hover, [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]))::before,
+  .dl-glass--union > .dl-glass:is(:hover, [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]))::after {
+    opacity: 1;
+  }
+
+  .dl-glass--union > .dl-glass--tinted {
+    background: var(--_fill);
+  }
+
+  /* Selected tabs and toolbar items take the accent color (aria-current, aria-selected). Toggles
+     marked aria-pressed stay neutral, like a segmented control's selection */
+  .dl-glass--union > .dl-glass:not(.dl-glass--tinted):is([aria-selected="true"], [aria-current]:not([aria-current="false"])) {
+    color: var(--dl-glass-selected-text);
+  }
+
+  /* The selected tab in a tab bar, measured from iOS 26: a darker capsule pressed into the bar
+     (--dl-glass-tab-selected), concentric with it, with no edge light, sheen or rim of its own.
+     A press keeps it, as bars don't lift their items. */
+  .dl-glass--union > .dl-glass__tab:not(.dl-glass--tinted):is([aria-selected="true"], [aria-current]:not([aria-current="false"])) {
+    background: var(--dl-glass-tab-selected);
+  }
+
+  .dl-glass--union > .dl-glass__tab:not(.dl-glass--tinted):is([aria-selected="true"], [aria-current]:not([aria-current="false"]))::before,
+  .dl-glass--union > .dl-glass__tab:not(.dl-glass--tinted):is([aria-selected="true"], [aria-current]:not([aria-current="false"]))::after {
+    opacity: 0;
+  }
+
+  /* A press doesn't lift a union item (a toolbar button, tab, segment or menu item) into a pill,
+     as with standalone glass. The item keeps what it shows at rest or under the pointer, and its
+     icon and label take a slight value change (the text color at 80%), as on hover over a stacked
+     tab. Set through color, so icons drawn in currentColor dim too. */
+  .dl-glass--union > .dl-glass--interactive:not(.dl-glass--tinted):active {
+    color: color-mix(in srgb, var(--dl-glass-text) 80%, transparent);
+  }
+
+  .dl-glass--union > .dl-glass--interactive:not(.dl-glass--tinted):active:is([aria-selected="true"], [aria-current]:not([aria-current="false"])) {
+    color: color-mix(in srgb, var(--dl-glass-selected-text) 80%, transparent);
+  }
+
+  .dl-glass--union > .dl-glass--interactive.dl-glass--destructive:not(.dl-glass--tinted):active {
+    color: color-mix(in srgb, var(--dl-color-destructive) 80%, transparent);
+  }
+
+  /* The focus ring of a union item hugs it, so it stays on the shared glass: with the usual 3px
+     offset it would reach past the union's edge and into the next item */
+  .dl-glass--union > .dl-glass--interactive:focus-visible {
+    outline-offset: 0;
+  }
+
+  /* Keyboard focus in a menu: Apple highlights the item with the accent color and contrasting
+     text, as it does a selected row in a list, instead of drawing a ring (HIG Focus and
+     selection). Destructive items take the same highlight. */
+  .dl-glass[role="menu"] > .dl-glass.dl-glass--interactive:focus-visible,
+  .dl-glass[role="menu"] .dl-glass__menu-row > :focus-visible {
+    outline: none;
+    background: var(--dl-color-accent);
+    color: var(--dl-color-accent-contrast);
+  }
+
+  .dl-glass[role="menu"] > .dl-glass.dl-glass--interactive:focus-visible::before,
+  .dl-glass[role="menu"] > .dl-glass.dl-glass--interactive:focus-visible::after {
+    opacity: 0;
+  }
+
+  /* ---------- Text levels on glass (vibrancy: label, secondaryLabel, tertiaryLabel) ----------
+     Text on glass should read as a thin layer of the glass itself. Secondary and tertiary text mix
+     the glass's own text color toward transparent, so they follow every variant. Tertiary is for
+     non-essential text such as placeholders; on clear glass use primary and secondary only. */
+  .dl-glass__label--secondary {
+    color: color-mix(in srgb, currentColor var(--dl-glass-label-secondary), transparent);
+  }
+
+  .dl-glass__label--tertiary {
+    color: color-mix(in srgb, currentColor var(--dl-glass-label-tertiary), transparent);
+  }
+
+  /* ---------- Disclosure controls (DisclosureGroup, disclosure triangles and buttons) ----------
+     <details class="dl-glass__disclosure"> in a glass sidebar, inspector or popover: the
+     <summary> is the label, led by a chevron that points in from the leading edge while closed
+     and down while open. Label it with what it hides ("Advanced Options"). The content slides
+     open where the browser can animate to auto height (Chromium); elsewhere it opens at once.
+     A disclosure button is a button with aria-expanded and aria-controls holding a
+     .dl-glass__disclosure-icon: it points down while its content is hidden and up while it
+     shows. Put it next to the content it reveals, and use one per view at most. */
+  .dl-glass__disclosure > summary {
+    display: flex;
+    align-items: center;
+    gap: var(--dl-space-2);
+    min-block-size: var(--dl-size-target);
+    border-radius: var(--dl-radius-sm);
+    list-style: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .dl-glass__disclosure > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .dl-glass__disclosure > summary:focus-visible {
+    outline: 2px solid var(--dl-color-accent);
+    outline-offset: 2px;
+  }
+
+  /* The content lines up with the label, past the chevron */
+  .dl-glass__disclosure > :not(summary) {
+    margin-inline-start: calc(0.75em + var(--dl-space-2));
+  }
+
+  .dl-glass__disclosure > summary::before,
+  .dl-glass__disclosure-icon {
+    content: "";
+    display: inline-block;
+    flex: none;
+    inline-size: 0.75em;
+    block-size: 0.75em;
+    background: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M6 3l5 5-5 5' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M6 3l5 5-5 5' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+    transition: rotate var(--dl-duration-fast) var(--dl-ease-out);
+  }
+
+  .dl-glass__disclosure[open] > summary::before {
+    rotate: 90deg;
+  }
+
+  /* Mirrored, the chevron points in from the right; turning it down is then a turn the other way */
+  .dl-glass__disclosure:dir(rtl) > summary::before {
+    scale: -1 1;
+  }
+
+  .dl-glass__disclosure[open]:dir(rtl) > summary::before {
+    rotate: -90deg;
+  }
+
+  .dl-glass__disclosure-icon {
+    rotate: 90deg;
+  }
+
+  [aria-expanded="true"] > .dl-glass__disclosure-icon {
+    rotate: -90deg;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (interpolate-size: allow-keywords) and selector(::details-content) {
+      .dl-glass__disclosure {
+        interpolate-size: allow-keywords;
+      }
+
+      .dl-glass__disclosure::details-content {
+        block-size: 0;
+        overflow: clip;
+        transition:
+          block-size var(--dl-duration-md) var(--dl-ease-out),
+          content-visibility var(--dl-duration-md) allow-discrete;
+      }
+
+      .dl-glass__disclosure[open]::details-content {
+        block-size: auto;
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dl-glass__disclosure > summary::before,
+    .dl-glass__disclosure-icon {
+      transition: none;
+    }
+  }
+
+  /* ---------- Directional icons in right-to-left ----------
+     Icons that show a direction of reading or motion (back and forward chevrons, next and
+     previous arrows, a speaker's sound waves) mirror in a right-to-left page. Never mirror a
+     checkmark, a logo, a clock or a real-world object. */
+  .dl-glass__icon--directional:dir(rtl) {
+    scale: -1 1;
+  }
+
+  /* ---------- Controls revealed on hover ----------
+     Controls that appear only while the pointer is over their area (a row's actions, a video's
+     playback controls): mark the area with data-dl-reveal and each control with
+     .dl-glass__reveal. With a mouse or trackpad they show on hover, and while focus is inside
+     the area. On a touch screen, liquid-glass.js reveals them when someone taps the area and
+     hides them again a few seconds later or on a tap elsewhere. Without the script, a device
+     with a touch screen shows them all the time, so they stay reachable. Hidden controls stay
+     in the tab order and ignore the pointer, so a tap where one sits reveals it without
+     using it. */
+  .dl-glass__reveal {
+    transition: opacity var(--dl-duration-fast) var(--dl-ease-out);
+  }
+
+  /* Pointer: hidden until the area is hovered or holds focus */
+  @media not (any-pointer: coarse) {
+    :root:not([data-dl-touch-reveal]) [data-dl-reveal]:not(:hover, :focus-within) .dl-glass__reveal {
+      opacity: 0;
+      pointer-events: none;
+    }
+  }
+
+  :root[data-dl-touch-reveal]:not([data-dl-pointer="touch"]) [data-dl-reveal]:not(:hover, :focus-within) .dl-glass__reveal {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* Touch (with liquid-glass.js): hidden until a tap reveals them. A sticky :hover or the focus
+     a tap leaves behind doesn't count; keyboard focus does. */
+  :root[data-dl-pointer="touch"] [data-dl-reveal]:not([data-dl-revealed], :has(:focus-visible)) .dl-glass__reveal {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* ---------- Slider (Slider, UISlider) ----------
+     <input type="range" class="dl-glass-range">. Apple's sliders share the capsule geometry of
+     its glass controls: a capsule thumb on a capsule track. While dragged, the thumb grows and
+     turns to glass. Browsers can't blur behind a slider thumb, so the lifted thumb is a
+     translucent fill with the glass edge light rather than a true lens. The filled part of the
+     track follows --dl-range-progress, which liquid-glass.js keeps in sync with the value. */
+  .dl-glass-range {
+    --_track: var(--dl-glass-range-track, 6px);
+    --_thumb-w: var(--dl-glass-range-thumb-width, 34px);
+    --_thumb-h: var(--dl-glass-range-thumb-height, 22px);
+    /* Fill from --dl-range-start (0%, or the neutral value) to --dl-range-progress */
+    --_range-fill: var(--dl-glass-range-fill, var(--dl-color-accent));
+    --_progress: linear-gradient(
+      var(--_dir, to right),
+      transparent var(--dl-range-start, 0%),
+      var(--_range-fill) var(--dl-range-start, 0%) var(--dl-range-progress, 0%),
+      transparent var(--dl-range-progress, 0%)
+    );
+    -webkit-appearance: none;
+    appearance: none;
+    inline-size: 100%;
+    block-size: var(--dl-size-target);
+    margin: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  .dl-glass-range:dir(rtl) {
+    --_dir: to left;
+  }
+
+  /* Tick marks (macOS): --dl-range-ticks intervals, drawn under the thumb's path so each mark
+     lines up with a thumb position. Pair with a matching step so the thumb snaps to them.
+     Horizontal sliders only. */
+  .dl-glass-range--ticks {
+    --_ticks: var(--dl-range-ticks, 10);
+    background-image: repeating-linear-gradient(
+      var(--_dir, to right),
+      color-mix(in srgb, currentColor 40%, transparent) 0 1px,
+      transparent 1px calc((100% - 1px) / var(--_ticks))
+    );
+    background-repeat: no-repeat;
+    background-size: calc(100% - var(--_thumb-w) + 1px) 5px;
+    background-position: 50% calc(50% + var(--_thumb-h) / 2 + 4px);
+  }
+
+  /* Vertical sliders run from the minimum at the bottom to the maximum at the top. Set the
+     length with --dl-glass-range-length. Chromium 124+, Safari 18+ and Firefox draw vertical
+     range inputs through writing-mode. */
+  .dl-glass-range.dl-glass-range--vertical {
+    --_dir: to top;
+    writing-mode: vertical-lr;
+    direction: rtl;
+    inline-size: var(--dl-glass-range-length, 10rem);
+  }
+
+  .dl-glass-range::-webkit-slider-runnable-track {
+    block-size: var(--_track);
+    border-radius: var(--dl-radius-pill);
+    background: var(--_progress), color-mix(in srgb, currentColor 18%, transparent);
+  }
+
+  .dl-glass-range::-moz-range-track {
+    block-size: var(--_track);
+    border-radius: var(--dl-radius-pill);
+    background: var(--_progress), color-mix(in srgb, currentColor 18%, transparent);
+  }
+
+  .dl-glass-range::-moz-range-progress {
+    block-size: var(--_track);
+    border-radius: var(--dl-radius-pill);
+    background: var(--dl-glass-range-fill, var(--dl-color-accent));
+  }
+
+  /* With a neutral value the fill starts there, so hide Firefox's own fill from the start */
+  .dl-glass-range[data-dl-neutral]::-moz-range-progress {
+    background: transparent;
+  }
+
+  .dl-glass-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    inline-size: var(--_thumb-w);
+    block-size: var(--_thumb-h);
+    margin-block-start: calc((var(--_track) - var(--_thumb-h)) / 2);
+    border: 0;
+    border-radius: var(--dl-radius-pill);
+    background: var(--dl-glass-range-thumb);
+    box-shadow: var(--dl-glass-range-thumb-shadow);
+    transition:
+      transform var(--dl-duration-md) var(--dl-ease-spring) var(--_hold),
+      background-color var(--dl-duration-fast) var(--dl-ease-out) var(--_hold),
+      box-shadow var(--dl-duration-fast) var(--dl-ease-out) var(--_hold);
+  }
+
+  .dl-glass-range::-moz-range-thumb {
+    inline-size: var(--_thumb-w);
+    block-size: var(--_thumb-h);
+    border: 0;
+    border-radius: var(--dl-radius-pill);
+    background: var(--dl-glass-range-thumb);
+    box-shadow: var(--dl-glass-range-thumb-shadow);
+    transition:
+      transform var(--dl-duration-md) var(--dl-ease-spring) var(--_hold),
+      background-color var(--dl-duration-fast) var(--dl-ease-out) var(--_hold),
+      box-shadow var(--dl-duration-fast) var(--dl-ease-out) var(--_hold);
+  }
+
+  /* While dragged, the thumb lifts into glass */
+  .dl-glass-range:active::-webkit-slider-thumb {
+    transform: scale(1.45);
+    background: var(--dl-glass-range-thumb-lifted);
+    box-shadow: inset 0 0 0 1px var(--dl-glass-edge), inset 0 1px 1px var(--dl-glass-edge), var(--dl-glass-shadow);
+  }
+
+  .dl-glass-range:active::-moz-range-thumb {
+    transform: scale(1.45);
+    background: var(--dl-glass-range-thumb-lifted);
+    box-shadow: inset 0 0 0 1px var(--dl-glass-edge), inset 0 1px 1px var(--dl-glass-edge), var(--dl-glass-shadow);
+  }
+
+  .dl-glass-range:focus-visible {
+    outline: 2px solid var(--dl-color-accent);
+    outline-offset: 2px;
+    border-radius: var(--dl-radius-pill);
+  }
+
+  /* ---------- Progress bar (ProgressView(value:), UIProgressView, NSProgressIndicator) ----------
+     <progress class="dl-glass-progress" value="40" max="100">. A capsule track like the slider's,
+     filled from the leading side (so it follows right-to-left text). Without a value it's
+     indeterminate: a short fill sweeps along the track, or pulses in place under Reduce Motion.
+     Prefer a determinate bar whenever you can estimate progress, keep it moving, and don't swap
+     it for a spinner (or back) mid-task. Track: --dl-glass-progress-track (6px); length:
+     --dl-glass-progress-length (100%); fill: --dl-glass-range-fill. */
+  .dl-glass-progress {
+    --_track: var(--dl-glass-progress-track, 6px);
+    --_bar: var(--dl-glass-range-fill, var(--dl-color-accent));
+    -webkit-appearance: none;
+    appearance: none;
+    display: block;
+    inline-size: var(--dl-glass-progress-length, 100%);
+    block-size: var(--_track);
+    margin: 0;
+    border: 0;
+    border-radius: var(--dl-radius-pill);
+    overflow: hidden;
+    background-color: color-mix(in srgb, currentColor 18%, transparent);
+  }
+
+  .dl-glass-progress::-webkit-progress-bar {
+    background: transparent;
+  }
+
+  .dl-glass-progress::-webkit-progress-value {
+    border-radius: var(--dl-radius-pill);
+    background: var(--_bar);
+    transition: inline-size var(--dl-duration-md) var(--dl-ease-out);
+  }
+
+  .dl-glass-progress::-moz-progress-bar {
+    border-radius: var(--dl-radius-pill);
+    background: var(--_bar);
+  }
+
+  /* Indeterminate: a fill 40% long sweeps from the leading to the trailing end */
+  .dl-glass-progress:indeterminate {
+    background-image: linear-gradient(var(--_bar), var(--_bar));
+    background-size: 40% 100%;
+    background-repeat: no-repeat;
+    background-position: -66.7% 0;
+    animation: dl-glass-progress-sweep 1.4s var(--dl-ease-out) infinite;
+  }
+
+  .dl-glass-progress:indeterminate:dir(rtl) {
+    animation-direction: reverse;
+  }
+
+  .dl-glass-progress:indeterminate::-moz-progress-bar {
+    background: transparent;
+  }
+
+  @keyframes dl-glass-progress-sweep {
+    from {
+      background-position: -66.7% 0;
+    }
+
+    to {
+      background-position: 166.7% 0;
+    }
+  }
+
+  /* Touch: Apple's small controls stay enlarged for a moment after the finger lifts, so the
+     lifted thumb or knob settles only after --dl-duration-touch-hold. Touch-first devices get it
+     by default; with liquid-glass.js the input actually used decides ([data-dl-input]). The
+     switch knob still slides to its new end straight away. */
+  .dl-glass-range,
+  .dl-glass-switch {
+    --_hold: 0s;
+  }
+
+  @media (pointer: coarse) {
+    .dl-glass-range,
+    .dl-glass-switch {
+      --_hold: var(--dl-duration-touch-hold);
+    }
+  }
+
+  .dl-glass-range[data-dl-input="touch"],
+  .dl-glass-switch[data-dl-input="touch"] {
+    --_hold: var(--dl-duration-touch-hold);
+  }
+
+  .dl-glass-range:is([data-dl-input="mouse"], [data-dl-input="pen"]),
+  .dl-glass-switch:is([data-dl-input="mouse"], [data-dl-input="pen"]),
+  .dl-glass-range:active,
+  .dl-glass-switch:active {
+    --_hold: 0s;
+  }
+
+  /* ---------- Switch (Toggle, UISwitch) ----------
+     <input type="checkbox" role="switch" class="dl-glass-switch">. A capsule track, filled with
+     --dl-glass-switch-on when checked, and a capsule knob. Like the slider thumb, the knob is the
+     one piece of glass allowed in content: while pressed it stretches, grows past the track and
+     turns to glass (a light blur of the track below, with the edge light), then settles solid at
+     its new end. The knob is
+     ::before; ::after widens the hit area to 44px tall without changing the layout. */
+  .dl-glass-switch {
+    --_w: var(--dl-glass-switch-width, 64px);
+    --_h: var(--dl-glass-switch-height, 28px);
+    --_gap: 2px;
+    --_knob: var(--dl-glass-switch-knob-width, 38px);
+    --_stretch: 0px;
+    --_sign: 1;
+    -webkit-appearance: none;
+    appearance: none;
+    position: relative;
+    display: inline-block;
+    flex: none;
+    inline-size: var(--_w);
+    block-size: var(--_h);
+    margin: 0;
+    border: 0;
+    border-radius: var(--dl-radius-pill);
+    background: color-mix(in srgb, currentColor 18%, transparent);
+    vertical-align: middle;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color var(--dl-duration-md) var(--dl-ease-out);
+  }
+
+  .dl-glass-switch:dir(rtl) {
+    --_sign: -1;
+  }
+
+  .dl-glass-switch:checked {
+    background: var(--dl-glass-switch-on);
+  }
+
+  .dl-glass-switch::before {
+    content: "";
+    position: absolute;
+    inset-block: var(--_gap);
+    inset-inline-start: var(--_gap);
+    inline-size: calc(var(--_knob) + var(--_stretch));
+    border-radius: var(--dl-radius-pill);
+    background: var(--dl-glass-range-thumb);
+    box-shadow: var(--dl-glass-range-thumb-shadow);
+    transition:
+      translate var(--dl-duration-md) var(--dl-ease-spring),
+      inline-size var(--dl-duration-md) var(--dl-ease-spring),
+      scale var(--dl-duration-md) var(--dl-ease-spring) var(--_hold),
+      background-color var(--dl-duration-fast) var(--dl-ease-out) var(--_hold),
+      box-shadow var(--dl-duration-fast) var(--dl-ease-out) var(--_hold),
+      -webkit-backdrop-filter var(--dl-duration-fast) var(--dl-ease-out) var(--_hold),
+      backdrop-filter var(--dl-duration-fast) var(--dl-ease-out) var(--_hold);
+  }
+
+  .dl-glass-switch:checked::before {
+    translate: calc(var(--_sign) * (var(--_w) - var(--_knob) - var(--_stretch) - 2 * var(--_gap))) 0;
+  }
+
+  .dl-glass-switch::after {
+    content: "";
+    position: absolute;
+    inset: calc((var(--_h) - var(--dl-size-target)) / 2) 0;
+  }
+
+  /* Pressed: the knob stretches toward the middle and lifts into glass */
+  .dl-glass-switch:active:not(:disabled) {
+    --_stretch: 8px;
+  }
+
+  .dl-glass-switch:active:not(:disabled)::before {
+    scale: 1.3;
+    background: var(--dl-glass-range-thumb-lifted);
+    box-shadow: inset 0 0 0 1px var(--dl-glass-edge), inset 0 1px 1px var(--dl-glass-edge), var(--dl-glass-shadow);
+    -webkit-backdrop-filter: blur(var(--dl-blur-sm)) saturate(180%);
+    backdrop-filter: blur(var(--dl-blur-sm)) saturate(180%);
+  }
+
+  .dl-glass-switch:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+
+  .dl-glass-switch:focus-visible {
+    outline: 2px solid var(--dl-color-accent);
+    outline-offset: 2px;
+  }
+
+  /* ---------- Concentric corners anywhere (.rect(corner: .containerConcentric)) ----------
+     Union children get concentric corners automatically. For anything else inside a rounded
+     container, set --dl-concentric-outer (the container's radius) and --dl-concentric-inset (the
+     gap to its edge) on the container; they inherit. .dl-concentric gets outer minus inset, never
+     below --dl-concentric-min. --top / --bottom make only those corners concentric, like
+     ConcentricRectangle's per-corner styles; the others use --dl-concentric-fixed. */
+  .dl-concentric {
+    --_c: max(
+      var(--dl-concentric-min, var(--dl-radius-sm)),
+      calc(var(--dl-concentric-outer, var(--dl-radius-lg)) - var(--dl-concentric-inset, 0px))
+    );
+    --_f: var(--dl-concentric-fixed, var(--dl-radius-sm));
+    --_k: var(--_corner-scale, 1);
+    --dl-glass-radius: var(--_c);
+    border-radius: calc(var(--_c) * var(--_k));
+  }
+
+  .dl-concentric--top {
+    border-radius: calc(var(--_c) * var(--_k)) calc(var(--_c) * var(--_k)) calc(var(--_f) * var(--_k)) calc(var(--_f) * var(--_k));
+  }
+
+  .dl-concentric--bottom {
+    border-radius: calc(var(--_f) * var(--_k)) calc(var(--_f) * var(--_k)) calc(var(--_c) * var(--_k)) calc(var(--_c) * var(--_k));
+  }
+
+  /* Concentric content that isn't glass (an image or panel inside a card) gets continuous corners
+     too, so it follows the card's curve. Glass with .dl-concentric takes its shape from the glass
+     rules. The drawn radius is 1.78x the computed one, so the element's short side needs to be at
+     least 3.56x that radius; below it the browser shrinks the corner and it turns sharper. */
+  @supports (corner-shape: superellipse(2)) {
+    .dl-concentric:not(.dl-glass) {
+      --_corner-scale: var(--dl-corner-continuous-scale);
+      corner-shape: var(--dl-corner-continuous);
+    }
+  }
+
+  /* ---------- Badge on a toolbar item (.badge()) ----------
+     <span class="dl-glass__badge">3</span> inside a glass button. Apple reserves badges for
+     critical information. Give the button an aria-label that includes the count. Its size
+     follows the reader's text size, so a count never spills out of it. */
+  .dl-glass__badge {
+    --_badge: max(18px, 1.125rem);
+    position: absolute;
+    inset-block-start: -4px;
+    inset-inline-end: -4px;
+    z-index: 1;
+    box-sizing: border-box;
+    min-inline-size: var(--_badge);
+    block-size: var(--_badge);
+    padding-inline: max(5px, 0.3125rem);
+    border-radius: var(--dl-radius-pill);
+    background: var(--dl-color-badge);
+    color: var(--dl-color-badge-text);
+    -webkit-text-fill-color: currentColor;
+    font-size: var(--dl-text-xs);
+    font-weight: 600;
+    line-height: var(--_badge);
+    text-align: center;
+    pointer-events: none;
+  }
+
+  /* An indicator with no count or text, like AppKit's indicator badge */
+  .dl-glass__badge--dot {
+    min-inline-size: 0;
+    inline-size: max(10px, 0.625rem);
+    block-size: max(10px, 0.625rem);
+    padding: 0;
+    inset-block-start: 2px;
+    inset-inline-end: 2px;
+    font-size: 0;
+  }
+
+  /* A count at the end of a row or menu item, in the flow instead of on a corner (NSMenuItem.badge,
+     .badge() in a List). --decreased is Apple's lower prominence: the count as secondary text,
+     for passive numbers like the items in a folder. */
+  .dl-glass__badge--inline {
+    position: static;
+    flex: none;
+    margin-inline-start: auto;
+  }
+
+  .dl-glass__badge--decreased {
+    min-inline-size: 0;
+    padding-inline: 0;
+    background: none;
+    color: color-mix(in srgb, currentColor var(--dl-glass-label-secondary), transparent);
+    font-weight: 400;
+  }
+
+  /* ---------- Rows in a sidebar or list (List, .listStyle(.sidebar)) ----------
+     .dl-glass__row: a link or button in a glass sidebar or list, with an optional
+     .dl-glass__row-icon first and an optional .dl-glass__badge--inline count at the end. The
+     current row (aria-current, or aria-selected="true") stays highlighted, as Apple keeps the
+     path visible in a navigation list: the accent color with contrasting text while the list
+     has focus, a quiet gray while it doesn't. Icons take the accent color, as Apple's sidebar
+     icons follow the app's accent; give one a fixed color only when the color means something.
+     Rows sit in a .dl-glass sidebar or in a .dl-glass__list on solid content.
+     Row height: --dl-glass-row-height (the 44px touch target by default). */
+  .dl-glass__row {
+    display: flex;
+    align-items: center;
+    gap: var(--dl-space-3);
+    box-sizing: border-box;
+    min-block-size: var(--dl-glass-row-height, var(--dl-size-target));
+    padding: var(--dl-space-1) var(--dl-space-3);
+    border-radius: var(--dl-radius-md);
+    color: inherit;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color var(--dl-duration-fast) var(--dl-ease-out);
+  }
+
+  /* Continuous corners, as on glass rects: the 12px radius drawn 1.78x out as a squircle. That
+     needs a row at least 43px tall (the default is 44px); shorter rows get a tighter corner. */
+  @supports (corner-shape: superellipse(2)) {
+    .dl-glass__row {
+      border-radius: calc(var(--dl-radius-md) * var(--dl-corner-continuous-scale));
+      corner-shape: var(--dl-corner-continuous);
+    }
+  }
+
+  :where(button).dl-glass__row {
+    inline-size: 100%;
+    margin: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  .dl-glass__row-icon {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    inline-size: 1.25em;
+    block-size: 1.25em;
+    color: var(--dl-glass-selected-text);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .dl-glass__row:hover {
+      background: color-mix(in srgb, currentColor 8%, transparent);
+    }
+  }
+
+  .dl-glass__row:is([aria-current]:not([aria-current="false"]), [aria-selected="true"]) {
+    background: color-mix(in srgb, currentColor 12%, transparent);
+  }
+
+  :is(.dl-glass, .dl-glass__list):focus-within .dl-glass__row:is([aria-current]:not([aria-current="false"]), [aria-selected="true"]) {
+    background: var(--dl-color-accent);
+    color: var(--dl-color-accent-contrast);
+  }
+
+  :is(.dl-glass, .dl-glass__list):focus-within .dl-glass__row:is([aria-current]:not([aria-current="false"]), [aria-selected="true"]) .dl-glass__row-icon {
+    color: inherit;
+  }
+
+  .dl-glass__row:focus-visible {
+    outline: 2px solid var(--dl-color-accent);
+    outline-offset: -2px;
+  }
+
+  .dl-glass__row:is([aria-current]:not([aria-current="false"]), [aria-selected="true"]):focus-visible {
+    outline-color: var(--dl-color-accent-contrast);
+    outline-offset: -4px;
+  }
+
+  /* A title over a group of rows or menu items (a Section header, NSMenuItem.sectionHeader).
+     Never interactive: arrow keys pass over it. */
+  .dl-glass__section-title {
+    margin: var(--dl-space-3) 0 var(--dl-space-1);
+    padding-inline: var(--dl-space-3);
+    color: color-mix(in srgb, currentColor var(--dl-glass-label-secondary), transparent);
+    font-size: var(--dl-text-xs);
+    font-weight: 600;
+  }
+
+  .dl-glass__section-title:first-child {
+    margin-block-start: 0;
+  }
+
+  [role="menu"] > .dl-glass__section-title {
+    margin: var(--dl-space-1) 0 0;
+    padding: var(--dl-space-1) var(--dl-space-4) 0;
+  }
+
+  /* ---------- Inspector (Mac inspectors: edge-to-edge glass beside the content) ----------
+     Unlike the floating sidebar, an inspector runs the full height of its container with square
+     corners against the edge and a hairline toward the content. Position it yourself (for
+     example absolutely, on the trailing edge); use .dl-bg-extend with --dl-bg-extend-right to
+     run a hero image under it. */
+  .dl-glass--inspector {
+    --_radius: 0px;
+    --_padding: var(--dl-glass-padding, var(--dl-space-5));
+    --_density: var(--dl-glass-large-density);
+    box-shadow: none;
+    border-inline-start: 1px solid var(--dl-color-border);
+  }
+
+  /* ---------- Pointer platter (iPad's hover highlight in a group) ----------
+     With a mouse or trackpad, liquid-glass.js adds one platter to each union and slides it to
+     the hovered item, the way iPad's pointer highlight glides across a group of glass buttons.
+     It replaces the per-item hover glass; without the script, items still show glass on hover.
+     Only menus and tab bars show it: toolbars and segmented controls have no hover (below). */
+  .dl-glass__platter {
+    position: absolute;
+    inset: 0 auto auto 0;
+    z-index: 0;
+    inline-size: var(--_pw, 0px);
+    block-size: var(--_ph, 0px);
+    translate: var(--_px, 0px) var(--_py, 0px);
+    border-radius: max(var(--_radius-min), var(--_concentric));
+    background:
+      linear-gradient(color-mix(in srgb, var(--dl-glass-text) 9%, transparent), color-mix(in srgb, var(--dl-glass-text) 9%, transparent)),
+      var(--dl-glass-tint-strong);
+    box-shadow: inset 0 0 0 1px var(--dl-glass-edge-soft);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--dl-duration-fast) var(--dl-ease-out);
+  }
+
+  .dl-glass__platter[data-dl-on] {
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .dl-glass__platter[data-dl-on] {
+      transition:
+        opacity var(--dl-duration-fast) var(--dl-ease-out),
+        translate var(--dl-duration-md) var(--dl-ease-spring),
+        inline-size var(--dl-duration-md) var(--dl-ease-spring),
+        block-size var(--dl-duration-md) var(--dl-ease-spring);
+    }
+  }
+
+  /* While the platter is in charge, hovered items don't also light up on their own */
+  .dl-glass--union[data-dl-platter] > .dl-glass:hover:not(.dl-glass--tinted, [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"])) {
+    background: transparent;
+  }
+
+  .dl-glass--union[data-dl-platter] > .dl-glass:hover:not(.dl-glass--tinted, [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]))::before,
+  .dl-glass--union[data-dl-platter] > .dl-glass:hover:not(.dl-glass--tinted, [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]))::after {
+    opacity: 0;
+  }
+
+  /* Stacked tabs (the iPhone layout) get no hover capsule, as iPhone tab bars have none: with
+     tabs 69pt apart, a 77pt hover capsule (or the platter) would cross the selected one. The
+     icon and label shift slightly in value instead (the text color at 80%). Tabs with the label beside the icon
+     don't overlap, so they keep the usual hover glass and platter. */
+  .dl-glass--union > .dl-glass__tab--stacked:hover:not(.dl-glass--tinted, [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"])) {
+    background: transparent;
+    color: color-mix(in srgb, var(--dl-glass-text) 80%, transparent);
+  }
+
+  .dl-glass--union > .dl-glass__tab--stacked:hover:not(.dl-glass--tinted, [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]))::before,
+  .dl-glass--union > .dl-glass__tab--stacked:hover:not(.dl-glass--tinted, [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]))::after {
+    opacity: 0;
+  }
+
+  .dl-glass--union:has(> .dl-glass__tab--stacked) > .dl-glass__platter {
+    display: none;
+  }
+
+  @media (width < 40rem) {
+    .dl-glass--union > .dl-glass__tab:hover:not(.dl-glass--tinted, [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"])) {
+      background: transparent;
+      color: color-mix(in srgb, var(--dl-glass-text) 80%, transparent);
+    }
+
+    .dl-glass--union > .dl-glass__tab:hover:not(.dl-glass--tinted, [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]))::before,
+    .dl-glass--union > .dl-glass__tab:hover:not(.dl-glass--tinted, [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]))::after {
+      opacity: 0;
+    }
+
+    .dl-glass--union:has(> .dl-glass__tab) > .dl-glass__platter {
+      display: none;
+    }
+  }
+
+  /* Toolbars, segmented controls and other groups of buttons show no hover either: no glass on
+     the hovered item and no pointer platter. An item that's on or selected keeps its glass, and in
+     a segmented control the selection is the only highlight, sliding when it changes. Only menus
+     (role="menu") and tab bars keep the hover highlight. */
+  .dl-glass--union:not([role="menu"], :has(> .dl-glass__tab)) > .dl-glass:hover:not(.dl-glass--tinted, [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"])) {
+    background: transparent;
+  }
+
+  .dl-glass--union:not([role="menu"], :has(> .dl-glass__tab)) > .dl-glass:hover:not(.dl-glass--tinted, [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]))::before,
+  .dl-glass--union:not([role="menu"], :has(> .dl-glass__tab)) > .dl-glass:hover:not(.dl-glass--tinted, [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]))::after {
+    opacity: 0;
+  }
+
+  .dl-glass--union:not([role="menu"], :has(> .dl-glass__tab)) > .dl-glass__platter {
+    display: none;
+  }
+
+  .dl-glass--interactive.dl-glass__tab {
+    transition:
+      scale var(--dl-duration-md) var(--dl-ease-spring),
+      background-color var(--dl-duration-fast) var(--dl-ease-out),
+      box-shadow var(--dl-duration-md) var(--dl-ease-out),
+      color var(--dl-duration-fast) var(--dl-ease-out);
+  }
+
+  /* ---------- Sliding selection (segmented controls and tab bars, with liquid-glass.js) ----------
+     Apple's segmented controls and tab bars move their selection to the new item instead of
+     switching it off in one place and on in another. liquid-glass.js adds one
+     .dl-glass__selection to each .dl-glass--segmented union and each union of .dl-glass__tab
+     items, keeps it under the selected item, and sets [data-dl-selection] on the union while
+     it's showing. The selected item then drops its own selected background, and changing the
+     selection slides the shared one across, with the glass morph's spring. It keeps sliding
+     under Reduce Motion, without the bounce. Without the script, each item shows its own. */
+  .dl-glass--union > .dl-glass__selection {
+    position: absolute;
+    inset: 0 auto auto 0;
+    z-index: 0;
+    box-sizing: border-box;
+    inline-size: var(--_sw, 0px);
+    block-size: var(--_sh, 0px);
+    margin: 0;
+    padding: 0;
+    translate: var(--_sx, 0px) var(--_sy, 0px);
+    --_selected: color-mix(in srgb, var(--dl-glass-text) 9%, transparent);
+    background: linear-gradient(var(--_selected), var(--_selected)), var(--dl-glass-tint-strong);
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      opacity var(--dl-duration-fast) var(--dl-ease-out),
+      translate 420ms var(--dl-ease-spring),
+      inline-size 420ms var(--dl-ease-spring),
+      block-size 420ms var(--dl-ease-spring);
+  }
+
+  .dl-glass--union > .dl-glass__selection[data-dl-on] {
+    opacity: 1;
+  }
+
+  .dl-glass--union > .dl-glass__selection::before,
+  .dl-glass--union > .dl-glass__selection::after {
+    opacity: 1;
+  }
+
+  /* In a tab bar it's the darker capsule pressed into the bar, with no edge light of its own */
+  .dl-glass--union:has(> .dl-glass__tab) > .dl-glass__selection {
+    background: var(--dl-glass-tab-selected);
+  }
+
+  .dl-glass--union:has(> .dl-glass__tab) > .dl-glass__selection::before,
+  .dl-glass--union:has(> .dl-glass__tab) > .dl-glass__selection::after {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dl-glass--union > .dl-glass__selection {
+      transition-duration: var(--dl-duration-fast), var(--dl-duration-md), var(--dl-duration-md), var(--dl-duration-md);
+      transition-timing-function: var(--dl-ease-out);
+    }
+  }
+
+  /* The selected item gives way to the shared selection, pressed or not (the attribute is
+     doubled to outrank the pressed-tab rules) */
+  .dl-glass--union[data-dl-selection][data-dl-selection] > .dl-glass:not(.dl-glass__selection, .dl-glass--tinted):is([aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"])) {
+    background: transparent;
+  }
+
+  .dl-glass--union[data-dl-selection][data-dl-selection] > .dl-glass:not(.dl-glass__selection, .dl-glass--tinted):is([aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]))::before,
+  .dl-glass--union[data-dl-selection][data-dl-selection] > .dl-glass:not(.dl-glass__selection, .dl-glass--tinted):is([aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]))::after {
+    opacity: 0;
+  }
+
+  /* ---------- Settings the web can't read: Show Borders and Reduce Bright Effects ----------
+     Apple's glass responds to the Show Borders and Reduce Bright Effects accessibility settings
+     (SwiftUI's accessibilityShowBorders, accessibilityReduceHighlightingEffects). Browsers don't
+     expose them, so if your site offers its own versions, set these on <html>:
+       data-dl-glass-borders       a visible border on every glass element, without changing the fill
+       data-dl-reduce-highlights   dims the edge light, sheen and press glow (--dl-glass-highlight) */
+  :where([data-dl-glass-borders]) .dl-glass:not(.dl-glass--identity, .dl-glass--union > *)::before {
+    /* A solid 1px ring in place of the edge light */
+    padding: 1px;
+    background: color-mix(in srgb, currentColor 55%, transparent);
+    box-shadow: none;
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    opacity: 1;
+  }
+
+  :where([data-dl-reduce-highlights]) {
+    --dl-glass-highlight: 0.35;
+  }
+
+  /* ---------- Materialize (GlassEffectTransition.materialize) ----------
+     Apple's glass doesn't fade in: its blur, light bending and fill build up from nothing while
+     the content fades in. Entry via @starting-style; exit for popovers and <dialog>. Lens glass
+     can't animate its bending, so its backdrop appears at once. With Reduce Motion, it's a plain
+     opacity fade instead (see below). */
+
+  @media (prefers-reduced-motion: no-preference) {
+    .dl-glass--materialize {
+      transition:
+        -webkit-backdrop-filter var(--dl-duration-md) var(--dl-ease-out),
+        backdrop-filter var(--dl-duration-md) var(--dl-ease-out),
+        background-color var(--dl-duration-md) var(--dl-ease-out),
+        box-shadow var(--dl-duration-md) var(--dl-ease-out),
+        display var(--dl-duration-md) allow-discrete,
+        overlay var(--dl-duration-md) allow-discrete;
+    }
+
+    .dl-glass--materialize > *,
+    .dl-glass--materialize::before,
+    .dl-glass--materialize::after {
+      transition: opacity var(--dl-duration-md) var(--dl-ease-out);
+    }
+
+    @starting-style {
+      .dl-glass--materialize {
+        -webkit-backdrop-filter: blur(0px) saturate(100%);
+        backdrop-filter: blur(0px) saturate(100%);
+        background-color: transparent;
+        box-shadow: none;
+      }
+
+      .dl-glass--materialize > *,
+      .dl-glass--materialize::before,
+      .dl-glass--materialize::after {
+        opacity: 0;
+      }
+    }
+
+    /* Exit for popovers and <dialog> */
+    .dl-glass--materialize:is([popover]:not(:popover-open), dialog:not([open])) {
+      -webkit-backdrop-filter: blur(0px) saturate(100%);
+      backdrop-filter: blur(0px) saturate(100%);
+      background-color: transparent;
+      box-shadow: none;
+    }
+
+    .dl-glass--materialize:is([popover]:not(:popover-open), dialog:not([open])) > *,
+    .dl-glass--materialize:is([popover]:not(:popover-open), dialog:not([open]))::before,
+    .dl-glass--materialize:is([popover]:not(:popover-open), dialog:not([open]))::after {
+      opacity: 0;
+    }
+  }
+
+  /* ---------- Morphing (glassEffectID + matchedGeometry) ----------
+     Give the "before" and "after" elements the same view-transition-name and
+     swap them inside document.startViewTransition(). This tunes the morph. */
+
+  ::view-transition-group(*.dl-glass) {
+    animation-duration: 420ms;
+    animation-timing-function: var(--dl-ease-spring);
+  }
+
+  /* A transition captures each named element on its own, with nothing behind it. The luminosity
+     adjustment's contrast (below 1) would turn that empty backdrop gray, and the blur would spread
+     it into a rectangle around the glass. So while a transition runs, named glass
+     ([data-dl-named], set by liquid-glass.js) skips the adjustment; it's back when it ends. */
+  :root:active-view-transition .dl-glass[data-dl-named] {
+    --_adjust: brightness(1);
+  }
+
+  /* ---------- Edge lensing (Chromium only, needs liquid-glass.js) ----------
+     The script builds a displacement map matching each element's size and radius
+     and sets --dl-glass-lens plus [data-dl-lens]. The rim bends the background like
+     a thick lens. Regular lens glass keeps its normal blur, since Apple's regular glass
+     blurs for legibility; clear lens glass drops to 1px so the bending reads fully.
+     Without the script, or in other engines, this is the variant's normal glass. */
+
+  .dl-glass--lens[data-dl-lens] {
+    backdrop-filter: var(--dl-glass-lens) blur(var(--_blur)) saturate(var(--_saturate)) var(--_adjust);
+  }
+
+  .dl-glass--clear.dl-glass--lens[data-dl-lens] {
+    --_blur: var(--dl-glass-blur, 1px);
+  }
+
+  /* ---------- Scroll edge effect: content fades and blurs as it scrolls under a bar ----------
+     Default is Apple's .soft style. The web has no .automatic, so pick by hand: in the 2027
+     releases Apple's automatic style stays soft on iPhone and iPad and resolves to hard on the
+     Mac when the bar shows free-floating text such as a title, which is what --hard-wide is for.
+     Use one scroll edge per scroll view. */
+
+  .dl-scroll-edge {
+    --_edge: var(--dl-scroll-edge-size, var(--dl-space-6));
+    --_edge-color: var(--dl-scroll-edge-color, var(--dl-color-bg));
+    position: relative;
+    isolation: isolate;
+  }
+
+  .dl-scroll-edge::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 calc(-1 * var(--_edge));
+    z-index: -1;
+    background: linear-gradient(to bottom, color-mix(in srgb, var(--_edge-color) 88%, transparent), transparent);
+    -webkit-backdrop-filter: blur(var(--dl-blur-sm));
+    backdrop-filter: blur(var(--dl-blur-sm));
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--_edge)), transparent);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - var(--_edge)), transparent);
+    pointer-events: none;
+  }
+
+  .dl-scroll-edge--bottom::before {
+    inset: calc(-1 * var(--_edge)) 0 0;
+    background: linear-gradient(to top, color-mix(in srgb, var(--_edge-color) 88%, transparent), transparent);
+    -webkit-mask-image: linear-gradient(to top, #000 calc(100% - var(--_edge)), transparent);
+    mask-image: linear-gradient(to top, #000 calc(100% - var(--_edge)), transparent);
+  }
+
+  /* .hard: "a linear, nearly opaque boundary" (Apple's API docs). A hairline marks the edge. */
+  .dl-scroll-edge--hard::before {
+    inset: 0;
+    background: color-mix(in srgb, var(--_edge-color) 92%, transparent);
+    border-bottom: 1px solid var(--dl-color-border);
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .dl-scroll-edge--hard.dl-scroll-edge--bottom::before {
+    inset: 0;
+    border-bottom: 0;
+    border-top: 1px solid var(--dl-color-border);
+  }
+
+  /* --hard-wide: soft on phones (Apple's iOS default), hard from tablet widths up (mostly a Mac style) */
+  @media (min-width: 48rem) {
+    .dl-scroll-edge--hard-wide::before {
+      inset: 0;
+      background: color-mix(in srgb, var(--_edge-color) 92%, transparent);
+      border-bottom: 1px solid var(--dl-color-border);
+      -webkit-mask-image: none;
+      mask-image: none;
+    }
+
+    .dl-scroll-edge--hard-wide.dl-scroll-edge--bottom::before {
+      inset: 0;
+      border-bottom: 0;
+      border-top: 1px solid var(--dl-color-border);
+    }
+  }
+
+  /* --auto: Apple's automatic style, approximated from the bar's contents. It turns hard (more
+     opaque) for text outside glass controls such as a title, a pinned table header, or a bar with
+     five or more controls, and stays soft otherwise (HIG, June 2026). */
+  .dl-scroll-edge--auto:is(
+      :has(> :is(h1, h2, h3, h4, h5, h6, p, strong, span):not(.dl-glass)),
+      :has(thead, [role="columnheader"]),
+      :has(.dl-glass--interactive ~ .dl-glass--interactive ~ .dl-glass--interactive ~ .dl-glass--interactive ~ .dl-glass--interactive)
+    )::before {
+    inset: 0;
+    background: color-mix(in srgb, var(--_edge-color) 92%, transparent);
+    border-bottom: 1px solid var(--dl-color-border);
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .dl-scroll-edge--auto.dl-scroll-edge--bottom:is(
+      :has(> :is(h1, h2, h3, h4, h5, h6, p, strong, span):not(.dl-glass)),
+      :has(thead, [role="columnheader"]),
+      :has(.dl-glass--interactive ~ .dl-glass--interactive ~ .dl-glass--interactive ~ .dl-glass--interactive ~ .dl-glass--interactive)
+    )::before {
+    border-bottom: 0;
+    border-top: 1px solid var(--dl-color-border);
+  }
+
+  /* ---------- Inactive window ----------
+     On iPad and Mac, glass visually recedes when the window loses focus, and in the 2027 releases
+     its icons and text dim (Apple's example: 50%). Here the glass loses its shadow and any
+     sheen, and its text and icons drop to --dl-glass-inactive-content. liquid-glass.js sets
+     [data-dl-inactive] on <html> while the page doesn't have focus (opt out with
+     data-dl-no-recede on <html>). Browsers without relative colors fade the whole glass instead. */
+
+  :where([data-dl-inactive]) .dl-glass:not(.dl-glass--identity, .dl-glass--union > *) {
+    --_sheen: 0%;
+    --_saturate: 100%; /* inactive windows stop pulling color from what's behind them */
+    box-shadow: none;
+    opacity: 0.72;
+  }
+
+  @supports (color: rgb(from red r g b)) {
+    :where([data-dl-inactive]) .dl-glass:not(.dl-glass--identity, .dl-glass--union > *) {
+      opacity: 1;
+    }
+
+    /* Text: half-strength fill in the glass's own text color. Icons and images: opacity */
+    :where([data-dl-inactive]) .dl-glass:not(.dl-glass--identity) {
+      -webkit-text-fill-color: rgb(from currentColor r g b / calc(alpha * var(--dl-glass-inactive-content)));
+    }
+
+    :where([data-dl-inactive]) .dl-glass:not(.dl-glass--identity) > :is(svg, img) {
+      opacity: var(--dl-glass-inactive-content);
+    }
+  }
+
+  /* ---------- Minimize on scroll (tabBarMinimizeBehavior, toolbarMinimizationBehavior) ----------
+     liquid-glass.js sets [data-dl-minimized] on [data-dl-minimize] once scrolling down starts (or
+     up, with "scroll-up"), and removes it when scrolling turns back, at the top (the bottom, for
+     "scroll-up"), or when someone taps or focuses the bar (data-dl-minimize-expand="top": only
+     at the top or on a tap). "never" opts a bar out. Apple's
+     minimized tab bar also collapses to the selected tab; hide the other items off
+     [data-dl-minimized] in your bar's CSS. Apple minimizes tab bars on iPhone, and in the 2027
+     releases navigation bars too; to keep a bar full size on wider screens, set
+     --dl-minimize-scale: 1 there. Position the bar with translate, not transform, so the scale
+     stays centered. */
+
+  [data-dl-minimize] {
+    transform-origin: var(--dl-minimize-origin, bottom center);
+    transition: scale var(--dl-duration-md) var(--dl-ease-spring);
+  }
+
+  [data-dl-minimize][data-dl-minimized] {
+    scale: var(--dl-minimize-scale, 0.8);
+  }
+
+  /* ---------- Background extension (backgroundExtensionEffect) ----------
+     Apple mirrors a view onto its edges and blurs the copies, so a hero image can run under a
+     floating sidebar or inspector. Here the element paints --dl-bg-extend-image (a url() or a
+     gradient) as a cover background, and mirrored, blurred copies spill --dl-bg-extend-left /
+     --dl-bg-extend-right past its edges. Its container must not clip them. Apple asks for it with
+     discretion, on a single background (typically the detail column). */
+
+  .dl-bg-extend {
+    --_image: var(--dl-bg-extend-image, none);
+    --_left: var(--dl-bg-extend-left, 0px);
+    --_right: var(--dl-bg-extend-right, 0px);
+    position: relative;
+    isolation: isolate;
+    background: var(--_image) center / cover no-repeat;
+  }
+
+  .dl-bg-extend::before,
+  .dl-bg-extend::after {
+    /* The copy is padded past the visible strip and the image repeats under the padding, so the
+       blur samples image instead of empty space and leaves no see-through seam at the edges */
+    --_m: calc(2 * var(--dl-blur-md));
+    content: "";
+    position: absolute;
+    top: calc(-1 * var(--_m));
+    z-index: -1;
+    box-sizing: content-box;
+    width: 100%;
+    height: 100%;
+    padding: var(--_m);
+    background: var(--_image) center / cover repeat;
+    background-origin: content-box;
+    scale: -1 1; /* mirror across the shared edge */
+    filter: blur(var(--dl-blur-md));
+    pointer-events: none;
+  }
+
+  .dl-bg-extend::before {
+    right: calc(100% - var(--_m));
+    clip-path: inset(var(--_m) calc(100% - var(--_m) - var(--_left)) var(--_m) var(--_m));
+  }
+
+  .dl-bg-extend::after {
+    left: calc(100% - var(--_m));
+    clip-path: inset(var(--_m) var(--_m) var(--_m) calc(100% - var(--_m) - var(--_right)));
+  }
+
+  /* ---------- Fallbacks and accessibility ---------- */
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .dl-glass:not(.dl-glass--identity, .dl-glass--tinted, .dl-glass--interactive:where([aria-pressed="true"]:not(.dl-glass--union > *))) {
+      background: color-mix(in srgb, var(--dl-color-surface) 88%, transparent);
+    }
+
+    .dl-glass:is(.dl-glass--clear, .dl-glass--on-dark, .dl-glass--on-light):not(.dl-glass--identity, .dl-glass--tinted, .dl-glass--interactive:where([aria-pressed="true"]:not(.dl-glass--union > *))) {
+      color: var(--dl-color-text);
+    }
+  }
+
+  /* Reduce Motion */
+  @media (prefers-reduced-motion: reduce) {
+    .dl-glass--interactive {
+      transition: background-color var(--dl-duration-fast);
+    }
+
+    /* Materialize becomes a quick plain fade: no animating into or out of blur */
+    .dl-glass--materialize {
+      transition: opacity var(--dl-duration-fast), display var(--dl-duration-fast) allow-discrete,
+        overlay var(--dl-duration-fast) allow-discrete;
+    }
+
+    @starting-style {
+      .dl-glass--materialize {
+        opacity: 0;
+      }
+    }
+
+    .dl-glass--materialize:is([popover]:not(:popover-open), dialog:not([open])) {
+      opacity: 0;
+    }
+
+    /* Morphs become a quick cross-fade in place, as Apple replaces motion with fades: the glass
+       doesn't move or resize, the old and new states just fade */
+    ::view-transition-group(*.dl-glass) {
+      animation: none;
+    }
+
+    ::view-transition-old(*.dl-glass),
+    ::view-transition-new(*.dl-glass) {
+      animation-duration: var(--dl-duration-fast);
+      animation-timing-function: ease;
+    }
+
+    [data-dl-minimize] {
+      transition: none;
+    }
+
+    /* Lifted slider thumbs still turn to glass, without growing */
+    .dl-glass-range:active::-webkit-slider-thumb {
+      transform: none;
+    }
+
+    .dl-glass-range:active::-moz-range-thumb {
+      transform: none;
+    }
+
+    .dl-glass__spinner {
+      border-color: currentColor;
+      animation: dl-glass-pulse 1.2s ease-in-out infinite alternate;
+    }
+
+    /* An indeterminate bar pulses in place instead of sweeping */
+    .dl-glass-progress:indeterminate {
+      background-size: 100% 100%;
+      background-position: 0 0;
+      animation: dl-glass-pulse 1.2s ease-in-out infinite alternate;
+    }
+
+    .dl-glass-progress::-webkit-progress-value {
+      transition: none;
+    }
+
+    /* The switch knob still slides and turns to glass, without stretching or growing */
+    .dl-glass-switch:active:not(:disabled) {
+      --_stretch: 0px;
+    }
+
+    .dl-glass-switch:active:not(:disabled)::before {
+      scale: none;
+    }
+
+    .dl-glass-switch::before {
+      transition:
+        translate var(--dl-duration-md) var(--dl-ease-out),
+        background-color var(--dl-duration-fast) ease var(--_hold),
+        box-shadow var(--dl-duration-fast) ease var(--_hold);
+    }
+  }
+
+  /* Reduce Transparency: Apple's glass turns frostier, hiding more of what's behind it */
+  @media (prefers-reduced-transparency: reduce) {
+    .dl-glass:not(.dl-glass--identity) {
+      background: var(--dl-glass-frost-fill);
+      -webkit-backdrop-filter: blur(var(--dl-blur-lg)) saturate(120%);
+      backdrop-filter: blur(var(--dl-blur-lg)) saturate(120%);
+    }
+
+    .dl-glass--union > .dl-glass {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+
+    .dl-glass:is(.dl-glass--clear, .dl-glass--on-dark, .dl-glass--on-light):not(.dl-glass--identity, .dl-glass--tinted, .dl-glass--interactive:where([aria-pressed="true"]:not(.dl-glass--union > *))) {
+      color: var(--dl-color-text);
+    }
+
+    .dl-glass--tinted:not(.dl-glass--identity),
+    .dl-glass--interactive:where([aria-pressed="true"]:not(.dl-glass--union > *)):not(.dl-glass--identity) {
+      background: var(--_tint);
+    }
+
+    .dl-glass.dl-glass--destructive:not(.dl-glass--tinted) {
+      color: var(--dl-color-destructive);
+    }
+
+    .dl-glass.dl-glass--hud:not(.dl-glass--identity) {
+      background: var(--dl-glass-hud-frost);
+      color: var(--dl-glass-hud-text);
+    }
+
+    .dl-glass--union > .dl-glass:not(.dl-glass--tinted) {
+      background: transparent;
+    }
+
+    .dl-glass--union > .dl-glass:not(.dl-glass--tinted):is(:hover, [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"])),
+    .dl-glass--union > .dl-glass.dl-glass__selection.dl-glass__selection {
+      background: var(--dl-color-surface-2);
+    }
+
+    .dl-glass__platter {
+      background: var(--dl-color-surface-2);
+    }
+
+    .dl-glass-range:active::-webkit-slider-thumb {
+      background: var(--dl-glass-range-thumb);
+    }
+
+    .dl-glass-range:active::-moz-range-thumb {
+      background: var(--dl-glass-range-thumb);
+    }
+
+    .dl-glass-switch:active:not(:disabled)::before {
+      background: var(--dl-glass-range-thumb);
+    }
+
+    .dl-scroll-edge::before {
+      inset: 0;
+      background: var(--_edge-color);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      -webkit-mask-image: none;
+      mask-image: none;
+    }
+  }
+
+  /* Increase Contrast: Apple's glass turns mostly black or white, with a contrasting border */
+  @media (prefers-contrast: more) {
+    .dl-glass:not(.dl-glass--identity, .dl-glass--tinted, .dl-glass--interactive:where([aria-pressed="true"]:not(.dl-glass--union > *))) {
+      --_fill: var(--dl-glass-contrast-fill);
+      color: var(--dl-glass-contrast-text);
+    }
+
+    /* Custom colors need an increased-contrast version: tinted glass goes solid */
+    .dl-glass--tinted:not(.dl-glass--identity),
+    .dl-glass--interactive:where([aria-pressed="true"]:not(.dl-glass--union > *)):not(.dl-glass--identity) {
+      --_fill: var(--_tint);
+    }
+
+    .dl-glass:not(.dl-glass--identity, .dl-glass--union > *)::before {
+      padding: 1.5px;
+      background: currentColor;
+      box-shadow: none;
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor;
+      mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      mask-composite: exclude;
+      opacity: 1;
+    }
+
+    .dl-glass--union > .dl-glass:not(.dl-glass--tinted):is(:hover, [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"])),
+    .dl-glass--union > .dl-glass.dl-glass__selection.dl-glass__selection {
+      background: color-mix(in srgb, currentColor 16%, transparent);
+    }
+
+    /* Selected rows and section titles get stronger */
+    .dl-glass__row:is([aria-current]:not([aria-current="false"]), [aria-selected="true"]) {
+      box-shadow: inset 0 0 0 1.5px currentColor;
+    }
+
+    .dl-glass__section-title,
+    .dl-glass__badge--decreased {
+      color: inherit;
+    }
+
+    /* The menu highlight stays solid accent, even on a hovered item */
+    .dl-glass[role="menu"] > .dl-glass.dl-glass--interactive:focus-visible {
+      background: var(--dl-color-accent);
+      color: var(--dl-color-accent-contrast);
+    }
+
+    .dl-glass__platter {
+      background: color-mix(in srgb, var(--dl-glass-contrast-text) 16%, transparent);
+    }
+
+    /* No sheen or dark rim (::after stays: on compact controls it's the touch hit area) */
+    .dl-glass::after {
+      background: none;
+      box-shadow: none;
+    }
+
+    @media (any-pointer: coarse) {
+      .dl-glass.dl-glass--interactive.dl-glass--compact:not(.dl-glass--union > *) {
+        background-image: none;
+      }
+
+      .dl-glass--clear.dl-glass--interactive.dl-glass--compact:not(.dl-glass--union > *) {
+        background-image: linear-gradient(var(--_fill), var(--_fill));
+      }
+    }
+
+    /* Destructive text keeps its red, in a stronger shade */
+    .dl-glass.dl-glass--destructive:not(.dl-glass--tinted) {
+      color: var(--dl-color-destructive-contrast);
+    }
+
+    .dl-glass--union > .dl-glass--interactive.dl-glass--destructive:not(.dl-glass--tinted):active {
+      color: color-mix(in srgb, var(--dl-color-destructive-contrast) 80%, transparent);
+    }
+
+    .dl-glass__token {
+      box-shadow: inset 0 0 0 1px currentColor;
+    }
+
+    .dl-glass-pages > button::before {
+      opacity: 0.6;
+    }
+
+    .dl-glass-pages > button:is([aria-current]:not([aria-current="false"]))::before {
+      opacity: 1;
+      box-shadow: 0 0 0 2px currentColor;
+    }
+
+    /* Separators and menu-row tiles get stronger */
+    .dl-glass__separator {
+      background: color-mix(in srgb, currentColor 30%, transparent);
+    }
+
+    .dl-glass__menu-row > * {
+      box-shadow: inset 0 0 0 1px currentColor;
+    }
+
+    .dl-glass__menu-row > [aria-checked="true"] {
+      box-shadow: inset 0 0 0 2.5px currentColor;
+    }
+
+    /* Secondary and tertiary text get full strength */
+    .dl-glass__label--secondary,
+    .dl-glass__label--tertiary {
+      color: inherit;
+    }
+
+    .dl-glass-range::-webkit-slider-thumb,
+    .dl-glass-range:active::-webkit-slider-thumb {
+      background: var(--dl-glass-range-thumb);
+      box-shadow: 0 0 0 1.5px currentColor;
+    }
+
+    .dl-glass-range::-moz-range-thumb,
+    .dl-glass-range:active::-moz-range-thumb {
+      background: var(--dl-glass-range-thumb);
+      box-shadow: 0 0 0 1.5px currentColor;
+    }
+
+    /* Progress bars: a solid outline around the track */
+    .dl-glass-progress {
+      box-shadow: inset 0 0 0 1px currentColor;
+    }
+
+    .dl-glass--field > input[type="search"]::-webkit-search-cancel-button {
+      background: currentColor;
+    }
+
+    /* Switches get a border on the track and knob, so "on" doesn't rely on color alone */
+    .dl-glass-switch {
+      box-shadow: inset 0 0 0 1.5px currentColor;
+    }
+
+    .dl-glass-switch::before,
+    .dl-glass-switch:active:not(:disabled)::before {
+      background: var(--dl-glass-range-thumb);
+      box-shadow: 0 0 0 1.5px currentColor;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .dl-glass-range,
+    .dl-glass-progress {
+      -webkit-appearance: auto;
+      appearance: auto;
+    }
+
+    /* Switches fall back to the system checkbox, which follows the user's colors */
+    .dl-glass-switch {
+      -webkit-appearance: auto;
+      appearance: auto;
+      inline-size: auto;
+      block-size: auto;
+    }
+
+    .dl-glass-switch::before,
+    .dl-glass-switch::after {
+      content: none;
+    }
+
+    .dl-glass:not(.dl-glass--identity) {
+      border: 1px solid CanvasText;
+    }
+
+    /* Masked chevrons paint with the system text color */
+    .dl-glass__disclosure > summary::before,
+    .dl-glass__disclosure-icon {
+      forced-color-adjust: none;
+      background: CanvasText;
+    }
+
+    /* The selected row takes the system highlight colors (as specific as the focused-list rule) */
+    :is(:root, .dl-glass:focus-within) .dl-glass__row:is([aria-current]:not([aria-current="false"]), [aria-selected="true"]) {
+      forced-color-adjust: none;
+      background: Highlight;
+      color: HighlightText;
+    }
+
+    /* The chosen palette tile gets a system-highlight outline */
+    .dl-glass__menu-row > [aria-checked="true"] {
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
+    }
+
+    /* Menu focus takes the system highlight colors */
+    .dl-glass[role="menu"] > .dl-glass.dl-glass--interactive:focus-visible,
+    .dl-glass[role="menu"] .dl-glass__menu-row > :focus-visible {
+      forced-color-adjust: none;
+      background: Highlight;
+      color: HighlightText;
+    }
+  }
+}

@@ -17,6 +17,9 @@ import { buildProposalElements, type SceneElement } from "@/proposal";
 import { setCanvasHandle, useApp } from "@/state";
 
 const AUTOSAVE_MS = 1500;
+/** The canvas is see-through so the glass panel behind it shows; saved scenes keep a white background. */
+const VIEW_BG = "transparent";
+const SAVED_BG = "#ffffff";
 const MAX_PNG_EDGE = 1400;
 
 /** Fits the drawing in view without zooming in past 100%. */
@@ -46,11 +49,11 @@ export default function Canvas({ sessionId, initialScene, theme }: Props) {
       initialScene
         ? {
             elements: initialScene.elements as unknown as ExcalidrawElement[],
-            appState: { ...initialScene.appState, collaborators: undefined },
+            appState: { ...initialScene.appState, collaborators: undefined, viewBackgroundColor: VIEW_BG },
             files: initialScene.files as BinaryFiles,
             scrollToContent: true,
           }
-        : { scrollToContent: true },
+        : { appState: { viewBackgroundColor: VIEW_BG }, scrollToContent: true },
     [initialScene],
   );
 
@@ -62,7 +65,9 @@ export default function Canvas({ sessionId, initialScene, theme }: Props) {
       excalidraw.getFiles(),
       "local",
     );
-    return JSON.parse(json) as SceneFile;
+    const scene = JSON.parse(json) as SceneFile;
+    if (scene.appState) scene.appState.viewBackgroundColor = SAVED_BG;
+    return scene;
   }, [excalidraw]);
 
   const save = useCallback(
@@ -242,7 +247,8 @@ export default function Canvas({ sessionId, initialScene, theme }: Props) {
         initialData={initialData}
         onChange={onChange}
         theme={theme}
-        UIOptions={{ canvasActions: { loadScene: false, saveToActiveFile: false } }}
+        // The canvas is see-through glass and saves with a white background, so a picked color wouldn't stick.
+        UIOptions={{ canvasActions: { loadScene: false, saveToActiveFile: false, changeViewBackgroundColor: false } }}
       />
     </div>
   );

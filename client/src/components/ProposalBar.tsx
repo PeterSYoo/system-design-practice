@@ -21,7 +21,7 @@ export default function ProposalBar() {
 
   return (
     <div className="pointer-events-none absolute inset-x-0 top-3 z-20 flex justify-center">
-      <div className="pointer-events-auto flex items-center gap-3 rounded-full border border-violet-300 bg-background/95 py-1.5 pr-1.5 pl-4 text-sm shadow-md dark:border-violet-700">
+      <div className="dl-glass pointer-events-auto flex items-center gap-3 py-1.5 pr-1.5 pl-4 text-sm">
         <span className="size-2.5 rounded-full bg-[#6741d9]" aria-hidden />
         <span>
           Claude sketched {pending.count} addition{pending.count === 1 ? "" : "s"}
