@@ -9,7 +9,7 @@ Everything runs on your machine: a React page, a Node server on `127.0.0.1:3001`
 
 ## Screenshots
 
-The panels and cards are translucent glass over a blue-to-violet backdrop. These are in the dark theme; the sun and moon button switches to a light one.
+The panels and cards are translucent glass over a blue-to-violet backdrop. These are in the light theme; the sun and moon button switches to a dark one.
 
 **Home.** Pick a mode, choose the Claude model and effort, and check how much of your plan's usage is left.
 
