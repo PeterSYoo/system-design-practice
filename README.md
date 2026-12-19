@@ -13,19 +13,19 @@ The panels and cards are translucent glass over a blue-to-violet backdrop. These
 
 **Home.** Pick a mode, choose the Claude model and effort, and check how much of your plan's usage is left.
 
-![Home screen with the two practice modes, the Claude model picker, and plan usage limits](docs/screenshots/home.png)
+![Home screen with the two practice modes, the Claude model picker, and plan usage limits](docs/screenshots/home-light.png)
 
 **Diagram practice.** Claude's question sits in the chat on the right. Draw your design on the canvas, ask follow-up questions, and click **Check my work** for a review. The sidebar lists your sessions and keeps a cheat sheet of numbers to know.
 
-![Diagram practice with the session sidebar, an Excalidraw canvas, and the chat panel](docs/screenshots/diagram-practice.png)
+![Diagram practice with the session sidebar, an Excalidraw canvas, and the chat panel](docs/screenshots/diagram-practice-light.png)
 
 **New session.** Give an optional topic and a difficulty, and Claude writes a fresh question.
 
-![New session dialog with a topic field and Easy, Medium, and Hard difficulty](docs/screenshots/new-session.png)
+![New session dialog with a topic field and Easy, Medium, and Hard difficulty](docs/screenshots/new-session-light.png)
 
 **Multiple choice quiz.** Pick a starting level. Questions shift up or down from there as you go.
 
-![Quiz start screen with Beginner, Intermediate, and Advanced levels](docs/screenshots/quiz-levels.png)
+![Quiz start screen with Beginner, Intermediate, and Advanced levels](docs/screenshots/quiz-levels-light.png)
 
 ## Prerequisites
 
