@@ -16,7 +16,12 @@ function storedTheme(): Theme | null {
   }
 }
 
-const apply = (theme: Theme) => document.documentElement.classList.toggle("dark", theme === "dark");
+/** Sets Tailwind's .dark class and the design tokens' data-theme (used by the liquid glass styles). */
+function apply(theme: Theme) {
+  const root = document.documentElement;
+  root.classList.toggle("dark", theme === "dark");
+  root.dataset.theme = theme;
+}
 
 /**
  * Runs a theme change as one crossfade of the whole page (see the view-transition

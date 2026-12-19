@@ -87,7 +87,7 @@ export default function UsagePanel({ variant }: { variant: "card" | "sidebar" })
   if (variant === "sidebar") {
     const windows = [...(usage.session ? [usage.session] : []), ...usage.weekly.map((w) => ({ ...w, label: `Weekly · ${w.label}` }))];
     return (
-      <div className="border-t px-3 py-3 text-xs">
+      <div className="px-3 py-3 text-xs">
         <h3 className="mb-2 flex items-center gap-1.5 font-medium text-muted-foreground">
           <Activity className="size-3.5" /> Plan usage{plan && ` · ${plan}`}
         </h3>
@@ -101,7 +101,7 @@ export default function UsagePanel({ variant }: { variant: "card" | "sidebar" })
   }
 
   return (
-    <section className="space-y-5 rounded-xl border bg-card p-5 shadow-xs">
+    <section className="dl-glass dl-glass--rect sdp-clear-glass [--dl-glass-large-density:0] [--dl-glass-radius:var(--dl-radius-lg)] space-y-5 p-5">
       <h2 className="flex items-center gap-2 text-base font-semibold">
         <Activity className="size-4 text-muted-foreground" />
         <span>

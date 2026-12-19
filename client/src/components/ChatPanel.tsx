@@ -78,8 +78,8 @@ export default function ChatPanel({ collapsed, onToggle }: Props) {
 
   if (collapsed) {
     return (
-      <aside className="flex w-12 shrink-0 flex-col items-center gap-2 border-l bg-background pb-3">
-        <div className="box-content flex h-11 w-full items-center justify-center border-b">
+      <aside className="dl-glass dl-glass--rect p-0 [--dl-glass-large-density:0] [--dl-glass-radius:var(--dl-radius-lg)] flex w-12 shrink-0 flex-col items-center gap-2 pb-3">
+        <div className="box-content flex h-11 w-full items-center justify-center">
           <Tooltip>
             <TooltipTrigger asChild>
               <Button variant="ghost" size="icon-sm" onClick={onToggle} aria-label="Expand chat">
@@ -95,15 +95,15 @@ export default function ChatPanel({ collapsed, onToggle }: Props) {
   }
 
   return (
-    <aside className="relative flex shrink-0 flex-col border-l bg-background" style={{ width }}>
+    <aside className="dl-glass dl-glass--rect p-0 [--dl-glass-large-density:0] [--dl-glass-radius:var(--dl-radius-lg)] relative flex shrink-0 flex-col" style={{ width }}>
       <div
         role="separator"
         aria-orientation="vertical"
         aria-label="Resize chat"
         onPointerDown={startResize}
-        className="absolute inset-y-0 -left-1 z-10 w-2 cursor-col-resize hover:bg-ring/30"
+        className="absolute inset-y-3 -left-1.5 z-10 w-2 cursor-col-resize rounded-full hover:bg-ring/30"
       />
-      <div className="box-content flex h-11 items-center gap-2 border-b px-4">
+      <div className="box-content flex h-11 items-center gap-2 px-4">
         <span className="flex-1 text-sm font-semibold">Chat</span>
         <ModelPicker />
         <Button variant="ghost" size="icon-sm" onClick={onToggle} aria-label="Collapse chat">
@@ -128,7 +128,7 @@ export default function ChatPanel({ collapsed, onToggle }: Props) {
         )}
         {streamError && <ErrorBubble message={streamError.message} onRetry={streamError.retry} />}
       </div>
-      <div className="space-y-2 border-t p-3">
+      <div className="space-y-2 p-3">
         <div className="flex items-end gap-2">
           <textarea
             value={draft}
@@ -142,7 +142,7 @@ export default function ChatPanel({ collapsed, onToggle }: Props) {
             rows={2}
             disabled={!sessionId}
             placeholder={sessionId ? "Ask about requirements, scale, trade-offs…" : "Start a session first"}
-            className="max-h-40 min-h-[2.5rem] flex-1 resize-none rounded-md border bg-transparent px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:opacity-50"
+            className="max-h-40 min-h-[2.5rem] flex-1 resize-none rounded-xl border border-foreground/12 bg-foreground/[0.04] px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:opacity-50"
             style={{ fieldSizing: "content" } as React.CSSProperties}
           />
           <Button size="icon" variant="outline" onClick={send} disabled={!draft.trim() || !!streaming || !sessionId} aria-label="Send">

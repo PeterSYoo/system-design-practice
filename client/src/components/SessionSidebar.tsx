@@ -84,8 +84,8 @@ export default function SessionSidebar({ collapsed, onToggle, onNew }: Props) {
 
   if (collapsed) {
     return (
-      <aside className="flex w-12 shrink-0 flex-col items-center gap-2 border-r bg-sidebar pb-3">
-        <div className="box-content flex h-11 w-full items-center justify-center border-b bg-background">
+      <aside className="dl-glass dl-glass--rect p-0 [--dl-glass-large-density:0] [--dl-glass-radius:var(--dl-radius-lg)] flex w-12 shrink-0 flex-col items-center gap-2 pb-3">
+        <div className="box-content flex h-11 w-full items-center justify-center">
           <Tooltip>
             <TooltipTrigger asChild>
               <Button variant="ghost" size="icon-sm" onClick={onToggle} aria-label="Expand sessions">
@@ -121,15 +121,15 @@ export default function SessionSidebar({ collapsed, onToggle, onNew }: Props) {
   const order = ["Today", "This week", "Earlier", "Unreadable"].filter((g) => groups.has(g));
 
   return (
-    <aside className="relative flex shrink-0 flex-col border-r bg-sidebar text-sidebar-foreground" style={{ width }}>
+    <aside className="dl-glass dl-glass--rect p-0 [--dl-glass-large-density:0] [--dl-glass-radius:var(--dl-radius-lg)] relative flex shrink-0 flex-col" style={{ width }}>
       <div
         role="separator"
         aria-orientation="vertical"
         aria-label="Resize sessions"
         onPointerDown={startResize}
-        className="absolute inset-y-0 -right-1 z-10 w-2 cursor-col-resize hover:bg-ring/30"
+        className="absolute inset-y-3 -right-1.5 z-10 w-2 cursor-col-resize rounded-full hover:bg-ring/30"
       />
-      <div className="box-content flex h-11 items-center gap-1 border-b bg-background px-2">
+      <div className="box-content flex h-11 items-center gap-1 px-2">
         <HomeButton disabled={busy} />
         <span className="flex-1 text-sm font-semibold">Sessions</span>
         <ThemeToggle />

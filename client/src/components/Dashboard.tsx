@@ -26,7 +26,7 @@ function ModeCard({
   return (
     <button
       onClick={onOpen}
-      className="group flex flex-col gap-3 rounded-xl border bg-card p-5 text-left shadow-xs transition-colors outline-none hover:border-primary/50 hover:bg-accent/40 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+      className="dl-glass dl-glass--rect sdp-clear-glass [--dl-glass-large-density:0] [--dl-glass-radius:var(--dl-radius-lg)] dl-glass--interactive group flex flex-col gap-3 p-5 text-left"
     >
       <div className="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">{icon}</div>
       <div className="space-y-1">

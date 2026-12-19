@@ -96,7 +96,7 @@ export function CheatSheetPanel() {
     });
 
   return (
-    <div className="border-t px-3 py-3 text-xs">
+    <div className="px-3 py-3 text-xs">
       <h3 className="mb-1.5 flex items-center gap-1.5 font-medium text-muted-foreground">
         <Gauge className="size-3.5" /> Numbers to know
       </h3>
